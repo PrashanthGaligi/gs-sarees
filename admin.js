@@ -272,26 +272,29 @@ async function saveSaree() {
     const filename2 = document.getElementById('sareeImageFilename2')?.value.trim() || '';
     const filename3 = document.getElementById('sareeImageFilename3')?.value.trim() || '';
 
-    // Build image path: use new filename if provided, else keep existing
-    let imageUrl = filename1 ? 'images/' + filename1 : null;
+    // Build image paths: supports local images/ filenames or full https:// URLs
+    let imageUrl = resolveAdminImagePath(filename1);
 
     if (currentEditId && !filename1) {
       const existing = await db.collection('sarees').doc(currentEditId).get();
       imageUrl = existing.data()?.imageUrl || null;
     }
 
+    const img2 = resolveAdminImagePath(filename2);
+    const img3 = resolveAdminImagePath(filename3);
+
     // Build 3 viewing angles array
     const images = [];
     if (imageUrl) {
       images.push({ src: imageUrl, label: 'Full Drape View', tag: 'DRAPE' });
     }
-    if (filename2) {
-      images.push({ src: 'images/' + filename2, label: 'Grand Pallu & Zari', tag: 'PALLU' });
+    if (img2) {
+      images.push({ src: img2, label: 'Grand Pallu & Zari', tag: 'PALLU' });
     } else if (imageUrl) {
       images.push({ src: imageUrl, label: 'Grand Pallu & Zari', tag: 'PALLU' });
     }
-    if (filename3) {
-      images.push({ src: 'images/' + filename3, label: 'Border & Weave Texture', tag: 'WEAVE' });
+    if (img3) {
+      images.push({ src: img3, label: 'Border & Weave Texture', tag: 'WEAVE' });
     } else if (imageUrl) {
       images.push({ src: imageUrl, label: 'Border & Weave Texture', tag: 'WEAVE' });
     }
@@ -342,15 +345,15 @@ async function openEditSaree(id) {
   document.getElementById('saree-price').value          = (s.price !== undefined && s.price !== null) ? s.price : '';
   document.getElementById('saree-original-price').value = (s.originalPrice !== undefined && s.originalPrice !== null) ? s.originalPrice : '';
 
-  // Extract filenames from stored images array or imageUrl
-  let file1 = s.imageUrl ? s.imageUrl.replace('images/', '') : '';
+  // Extract filenames or external URLs from stored images array or imageUrl
+  let file1 = formatImageInputValue(s.imageUrl);
   let file2 = '';
   let file3 = '';
 
   if (Array.isArray(s.images) && s.images.length) {
-    if (s.images[0]?.src) file1 = s.images[0].src.replace('images/', '');
-    if (s.images[1]?.src) file2 = s.images[1].src.replace('images/', '');
-    if (s.images[2]?.src) file3 = s.images[2].src.replace('images/', '');
+    if (s.images[0]?.src) file1 = formatImageInputValue(s.images[0].src);
+    if (s.images[1]?.src) file2 = formatImageInputValue(s.images[1].src);
+    if (s.images[2]?.src) file3 = formatImageInputValue(s.images[2].src);
   }
 
   document.getElementById('sareeImageFilename').value  = file1;
@@ -366,6 +369,20 @@ async function openEditSaree(id) {
   openModal('sareeModal');
 }
 
+function resolveAdminImagePath(val) {
+  const trimmed = (val || '').trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:') || trimmed.startsWith('/') || trimmed.startsWith('images/')) {
+    return trimmed;
+  }
+  return 'images/' + trimmed;
+}
+
+function formatImageInputValue(src) {
+  if (!src) return '';
+  return src.startsWith('images/') ? src.replace(/^images\//, '') : src;
+}
+
 function updateAnglePreview(inputId, previewId, hintId) {
   const input = document.getElementById(inputId);
   const preview = document.getElementById(previewId);
@@ -373,8 +390,8 @@ function updateAnglePreview(inputId, previewId, hintId) {
   if (!input || !preview || !hint) return;
 
   const filename = input.value.trim();
-  if (filename) {
-    const src = (filename.startsWith('http') || filename.startsWith('images/')) ? filename : 'images/' + filename;
+  const src = resolveAdminImagePath(filename);
+  if (src) {
     preview.src = src;
     preview.style.display = 'block';
     hint.style.display = 'none';

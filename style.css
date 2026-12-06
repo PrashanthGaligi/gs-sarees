@@ -6,40 +6,40 @@
 
 /* ——— CSS CUSTOM PROPERTIES (ROYAL HERITAGE PALETTE) ——— */
 :root {
-  /* 1. IMPERIAL VELVET NOIR & GARNET JEWEL TONES (SABYASACHI ROYAL PALETTE) */
-  --maroon-deep:   #0A0103;   /* Royal Obsidian Velvet */
-  --maroon-dark:   #150205;   /* Deep Imperial Garnet Noir */
-  --maroon:        #25040A;   /* Sabyasachi Royal Velvet */
-  --maroon-rich:   #460813;   /* Master Weaver Imperial Crimson */
-  --maroon-light:  #680D1D;   /* Vibrant Kumkum Ruby */
-  --maroon-trans:  rgba(21, 2, 5, 0.96);
+  /* 1. ROYAL IMPERIAL CRIMSON & GARNET JEWEL TONES */
+  --maroon-deep:   #3A050E;   /* Royal Imperial Maroon (Headings & Rich Accents) */
+  --maroon-dark:   #4B0814;   /* Deep Imperial Garnet */
+  --maroon:        #610D1D;   /* Signature Padmashalli Claret Crimson */
+  --maroon-rich:   #7A1226;   /* Master Weaver Royal Crimson */
+  --maroon-light:  #981A33;   /* Vibrant Kumkum Ruby */
+  --maroon-trans:  rgba(58, 5, 14, 0.96);
   
   --crimson:       #8A0B1E;
   --crimson-light: #B21B32;
   
   /* 2. 24K MOLTEN TEMPLE ZARI GOLD SYSTEM */
   --zari-sparkle:  #FFF9EB;   /* Glinting 24K Zari Highlight */
-  --zari-champagne:#F5E2B3;   /* Soft Lustrous Champagne Gold */
+  --zari-champagne:#F5E2B3;   /* Soft Lustrous Champagne Gold (for Crimson surfaces) */
   --zari-light:    #E9CF8E;   /* Luminous Gold Thread */
-  --zari-gold:     #D4AF37;   /* Authentic 24K Temple Zari Gold */
+  --zari-gold:     #C99726;   /* Authentic 24K Temple Zari Gold */
   --zari-shimmer:  #DFBA63;   /* Regal Shimmer Accent */
-  --zari-rich:     #C59B27;   /* Molten Pit-Loom Gold */
-  --zari-dark:     #9E7519;   /* Antique Gilded Brass */
-  --zari-border:   rgba(212, 175, 55, 0.35);
-  --zari-border-light: rgba(212, 175, 55, 0.55);
-  --zari-glow:     0 0 28px rgba(212, 175, 55, 0.3);
+  --zari-rich:     #B38217;   /* Molten Pit-Loom Gold */
+  --zari-dark:     #8C620E;   /* Antique Gold (High Contrast on Light Silk) */
+  --zari-border:   rgba(201, 151, 38, 0.35);
+  --zari-border-light: rgba(201, 151, 38, 0.55);
+  --zari-glow:     0 0 28px rgba(201, 151, 38, 0.25);
 
-  /* 3. ROYAL VELVET CANVAS & RAW SILK PARCHMENT */
-  --kora-bg:       #0E0204;   /* Regal Velvet Atelier Canvas */
-  --kora-warm:     #170206;   /* Deep Sandalwood Wine */
-  --kora-card:     #1C0307;   /* Obsidian Velvet Card Surface */
-  --kora-border:   rgba(212, 175, 55, 0.32);
+  /* 3. LUMINOUS ROYAL RAW SILK PARCHMENT CANVAS */
+  --kora-bg:       #FAF6F0;   /* Luminous Royal Raw Silk Canvas */
+  --kora-warm:     #F4ECE0;   /* Soft Warm Sandalwood Silk */
+  --kora-card:     #FFFFFF;   /* Crisp Pure Silk Card Surface */
+  --kora-border:   rgba(201, 151, 38, 0.34);
 
-  /* 4. TEXT PALETTE (Royal Sandalwood Silk & Gold) */
-  --text-primary:  #F7EEDD;   /* Sandalwood Silk Ivory (Crisp & Royal) */
-  --text-muted:    #CBB8A1;   /* Warm Antique Gold Dust Stone */
-  --text-light:    #FFFDF8;   /* Pure Ivory */
-  --text-gold:     #F5E2B3;   /* Champagne Gold Headline */
+  /* 4. TEXT PALETTE (Deep Walnut & Warm Heritage Stone on Light Silk) */
+  --text-primary:  #2B1B17;   /* Rich Walnut Espresso (Crisp & Readable) */
+  --text-muted:    #66524B;   /* Warm Heritage Taupe */
+  --text-light:    #FFFDF8;   /* Pure Ivory (for Crimson sections) */
+  --text-gold:     #5C0B1A;   /* Imperial Crimson Headline */
 
   /* 5. ROYAL JEWEL ACCENTS */
   --emerald-seal:  #0F6844;   /* Royal Temple Emerald Silk Mark */
@@ -152,7 +152,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .section-dark {
-  background: linear-gradient(180deg, #1A0205 0%, #0F0103 100%);
+  background: linear-gradient(180deg, #520917 0%, #36040D 100%);
   color: var(--text-light);
   position: relative;
 }
@@ -240,7 +240,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .section-dark .section-divider::after {
-  background: #1A0205;
+  background: #460713;
 }
 
 .section-desc {
@@ -335,11 +335,11 @@ h1, h2, h3, h4, h5, h6,
    TOP ANNOUNCEMENT BAR (ROYAL GOLD HAIRLINE)
    ============================================================ */
 .announcement-bar {
-  background: #140205;
+  background: #36040D;
   color: var(--zari-champagne);
   font-size: 0.76rem;
   padding: 0.55rem 0;
-  border-bottom: 1px solid rgba(212, 168, 83, 0.25);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.3);
 }
 
 .announcement-inner {
@@ -397,17 +397,17 @@ h1, h2, h3, h4, h5, h6,
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(14, 2, 4, 0.95);
+  background: rgba(58, 5, 14, 0.95);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.38);
   padding: 0.75rem 0;
   transition: all 0.35s ease;
 }
 
 .navbar.scrolled {
-  background: rgba(10, 1, 3, 0.98);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(212, 175, 55, 0.35);
+  background: rgba(46, 4, 11, 0.98);
+  box-shadow: 0 4px 25px rgba(38, 4, 10, 0.35), 0 1px 0 rgba(212, 175, 55, 0.4);
   padding: 0.55rem 0;
 }
 
@@ -613,9 +613,9 @@ h1, h2, h3, h4, h5, h6,
   bottom: 0;
   width: 85vw;
   max-width: 320px;
-  background: linear-gradient(180deg, #1A0205 0%, #100103 100%);
-  border-left: 1px solid rgba(212, 168, 83, 0.35);
-  box-shadow: -15px 0 50px rgba(0, 0, 0, 0.85);
+  background: linear-gradient(180deg, #4B0814 0%, #2B030A 100%);
+  border-left: 1px solid rgba(212, 168, 83, 0.4);
+  box-shadow: -15px 0 45px rgba(38, 4, 10, 0.55);
   z-index: 99995;
   display: flex;
   flex-direction: column;
@@ -822,9 +822,9 @@ h1, h2, h3, h4, h5, h6,
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(20, 2, 5, 0.94) 0%,
-    rgba(74, 8, 19, 0.82) 45%,
-    rgba(20, 2, 5, 0.96) 100%
+    rgba(52, 5, 13, 0.82) 0%,
+    rgba(88, 12, 26, 0.72) 45%,
+    rgba(48, 5, 12, 0.88) 100%
   );
   z-index: 1;
 }
@@ -949,7 +949,7 @@ h1, h2, h3, h4, h5, h6,
    2. FEATURED COLLECTION (ROYAL ATELIER CARDS)
    ============================================================ */
 .featured {
-  background: linear-gradient(180deg, #0E0204 0%, #150206 100%);
+  background: linear-gradient(180deg, #FAF6F0 0%, #F4ECE0 100%);
 }
 
 .featured-grid {
@@ -959,19 +959,19 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .featured-card {
-  background: linear-gradient(180deg, #1C0307 0%, #120104 100%);
+  background: #FFFFFF;
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.32);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(201, 151, 38, 0.34);
+  box-shadow: 0 10px 32px rgba(58, 5, 14, 0.08);
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   display: flex;
   flex-direction: column;
 }
 .featured-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(212, 175, 55, 0.28);
-  border-color: rgba(212, 175, 55, 0.7);
+  box-shadow: 0 18px 42px rgba(58, 5, 14, 0.16), 0 0 20px rgba(201, 151, 38, 0.22);
+  border-color: rgba(201, 151, 38, 0.75);
 }
 
 .featured-img-wrap {
@@ -1127,7 +1127,7 @@ h1, h2, h3, h4, h5, h6,
 .saree-craft-type {
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--zari-gold);
+  color: var(--zari-dark);
   letter-spacing: 0.1em;
 }
 
@@ -1135,7 +1135,7 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--font-regal);
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   line-height: 1.3;
 }
 
@@ -1152,7 +1152,7 @@ h1, h2, h3, h4, h5, h6,
 .price-row {
   margin-top: auto;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(212, 175, 55, 0.22);
+  border-top: 1px solid rgba(201, 151, 38, 0.24);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1161,7 +1161,8 @@ h1, h2, h3, h4, h5, h6,
 .price-label {
   display: block;
   font-size: 0.65rem;
-  color: var(--zari-gold);
+  font-weight: 700;
+  color: var(--zari-dark);
   letter-spacing: 0.08em;
 }
 
@@ -1169,12 +1170,12 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--font-sans);
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--zari-champagne);
+  color: var(--maroon);
 }
 
 .price-original {
   font-size: 0.82rem;
-  color: #8C7565;
+  color: #8F7D77;
   text-decoration: line-through;
   margin-left: 0.35rem;
 }
@@ -1182,9 +1183,9 @@ h1, h2, h3, h4, h5, h6,
 .direct-pill {
   font-size: 0.68rem;
   font-weight: 800;
-  color: var(--zari-champagne);
-  background: linear-gradient(135deg, rgba(74, 8, 19, 0.9), rgba(30, 3, 7, 0.9));
-  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: var(--maroon-deep);
+  background: #FBF4E4;
+  border: 1px solid rgba(201, 151, 38, 0.45);
   padding: 0.2rem 0.55rem;
   border-radius: 4px;
   letter-spacing: 0.05em;
@@ -1229,9 +1230,9 @@ h1, h2, h3, h4, h5, h6,
 .btn-col-bag {
   flex: 1;
   padding: 0.6rem 0.5rem;
-  background: rgba(212, 168, 83, 0.08);
-  color: var(--text-primary);
-  border: 1px solid rgba(212, 168, 83, 0.45);
+  background: rgba(201, 151, 38, 0.12);
+  color: var(--maroon-deep);
+  border: 1px solid rgba(201, 151, 38, 0.48);
   font-family: var(--font-regal);
   font-size: 0.72rem;
   font-weight: 700;
@@ -1245,6 +1246,7 @@ h1, h2, h3, h4, h5, h6,
   transition: all 0.2s ease;
 }
 .btn-col-bag {
+  background: rgba(255, 250, 240, 0.08);
   color: var(--zari-champagne);
 }
 .btn-card-bag:hover,
@@ -1324,8 +1326,8 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .collection-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(212, 168, 83, 0.22);
+  background: rgba(255, 250, 240, 0.07);
+  border: 1px solid rgba(212, 168, 83, 0.28);
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
@@ -1461,47 +1463,46 @@ h1, h2, h3, h4, h5, h6,
   gap: 1.2rem;
   align-items: flex-start;
   padding: 1.35rem;
-  background: linear-gradient(180deg, #1C0307 0%, #120104 100%);
+  background: #FFFFFF;
   border-radius: var(--radius-md);
   border-left: 4px solid var(--zari-gold);
-  border-top: 1px solid rgba(212, 175, 55, 0.28);
-  border-right: 1px solid rgba(212, 175, 55, 0.28);
-  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  border-top: 1px solid rgba(201, 151, 38, 0.26);
+  border-right: 1px solid rgba(201, 151, 38, 0.26);
+  border-bottom: 1px solid rgba(201, 151, 38, 0.26);
+  box-shadow: 0 8px 26px rgba(58, 5, 14, 0.07);
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
 }
 .craft-item:hover {
   transform: translateX(5px);
-  border-color: rgba(212, 175, 55, 0.65);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(212, 175, 55, 0.15);
+  border-color: rgba(201, 151, 38, 0.65);
+  box-shadow: 0 14px 35px rgba(58, 5, 14, 0.14), 0 0 18px rgba(201, 151, 38, 0.16);
 }
 
 .craft-icon {
   width: 46px;
   height: 46px;
-  background: rgba(212, 175, 55, 0.16);
-  border: 1.5px solid rgba(212, 175, 55, 0.45);
+  background: #FBF4E4;
+  border: 1.5px solid rgba(201, 151, 38, 0.45);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--zari-gold);
+  color: var(--zari-dark);
   font-size: 1.2rem;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 10px rgba(58, 5, 14, 0.08);
 }
 
 .craft-item h3 {
   font-family: var(--font-regal);
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   margin-bottom: 0.25rem;
 }
 .craft-item p {
   font-size: 0.85rem;
-  color: var(--text-primary);
-  opacity: 0.88;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
@@ -1509,11 +1510,11 @@ h1, h2, h3, h4, h5, h6,
    5. OUR STORY (ROYAL PADMASHALLI PEDIGREE)
    ============================================================ */
 .story-grand-card {
-  background: linear-gradient(135deg, rgba(58, 8, 17, 0.98) 0%, rgba(32, 4, 9, 0.98) 60%, rgba(18, 2, 4, 1) 100%);
-  border: 1.5px solid rgba(212, 168, 83, 0.42);
+  background: linear-gradient(135deg, #640D1E 0%, #420611 60%, #2C030B 100%);
+  border: 1.5px solid rgba(212, 168, 83, 0.45);
   border-radius: var(--radius-lg);
   padding: 3.5rem;
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 168, 83, 0.14);
+  box-shadow: 0 22px 55px rgba(28, 2, 7, 0.45), 0 0 30px rgba(212, 168, 83, 0.16);
   position: relative;
   overflow: hidden;
 }
@@ -1578,15 +1579,15 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .pedigree-badge-card {
-  background: rgba(18, 2, 4, 0.72);
-  border: 1px solid rgba(212, 168, 83, 0.35);
+  background: rgba(42, 4, 10, 0.65);
+  border: 1px solid rgba(212, 168, 83, 0.38);
   border-radius: var(--radius-md);
   padding: 1.35rem;
   display: flex;
   align-items: flex-start;
   gap: 1rem;
   transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(24, 2, 6, 0.3);
 }
 .pedigree-badge-card:hover {
   transform: translateY(-4px);
@@ -1637,24 +1638,24 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .why-card {
-  background: linear-gradient(180deg, #1C0307 0%, #120104 100%);
-  border: 1px solid rgba(212, 175, 55, 0.32);
+  background: #FFFFFF;
+  border: 1px solid rgba(201, 151, 38, 0.32);
   border-radius: var(--radius-md);
   padding: 2.2rem 2rem;
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 30px rgba(58, 5, 14, 0.08);
   transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 .why-card:hover {
   transform: translateY(-5px);
-  border-color: rgba(212, 175, 55, 0.7);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), 0 0 25px rgba(212, 175, 55, 0.2);
+  border-color: rgba(201, 151, 38, 0.72);
+  box-shadow: 0 16px 40px rgba(58, 5, 14, 0.15), 0 0 22px rgba(201, 151, 38, 0.18);
 }
 
 .why-icon {
   width: 52px;
   height: 52px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #4A0813 0%, #240307 100%);
+  background: linear-gradient(135deg, #610D1D 0%, #3A050E 100%);
   color: var(--zari-champagne);
   border: 1.5px solid rgba(212, 175, 55, 0.45);
   display: flex;
@@ -1662,31 +1663,30 @@ h1, h2, h3, h4, h5, h6,
   justify-content: center;
   font-size: 1.35rem;
   margin-bottom: 1.3rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 15px rgba(58, 5, 14, 0.22);
 }
 
 .why-card h3 {
   font-family: var(--font-regal);
   font-size: 1.08rem;
   font-weight: 700;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   margin-bottom: 0.5rem;
 }
 
 .why-card p {
   font-size: 0.88rem;
-  color: var(--text-primary);
-  opacity: 0.88;
+  color: var(--text-muted);
   line-height: 1.65;
 }
 
 /* Testimonials Embedded inside WHY US */
 .why-testimonials-wrap {
-  background: linear-gradient(135deg, #240307 0%, #120103 100%);
-  border: 1.5px solid rgba(212, 168, 83, 0.35);
+  background: linear-gradient(135deg, #5A0B1A 0%, #38050E 100%);
+  border: 1.5px solid rgba(212, 168, 83, 0.42);
   border-radius: var(--radius-lg);
   padding: 3.5rem 2.5rem;
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6), 0 0 35px rgba(212, 168, 83, 0.12);
+  box-shadow: 0 22px 55px rgba(42, 4, 10, 0.25), 0 0 30px rgba(212, 168, 83, 0.15);
   color: #FFFFFF;
 }
 
@@ -1716,16 +1716,20 @@ h1, h2, h3, h4, h5, h6,
   gap: 1.5rem;
 }
 
+.why-testimonials-wrap .section-label {
+  color: var(--zari-champagne);
+}
+
 .testimonial-card {
   min-width: calc(50% - 0.75rem);
-  background: linear-gradient(180deg, rgba(35, 4, 9, 0.85) 0%, rgba(18, 2, 4, 0.95) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.32);
+  background: rgba(38, 4, 10, 0.62);
+  border: 1px solid rgba(212, 175, 55, 0.35);
   border-radius: var(--radius-md);
   padding: 2.2rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 28px rgba(24, 2, 6, 0.25);
 }
 
 .stars {
@@ -1838,11 +1842,11 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .home-visit-card {
-  background: linear-gradient(180deg, #1C0307 0%, #100103 100%);
-  border: 1.5px solid rgba(212, 175, 55, 0.35);
+  background: #FFFFFF;
+  border: 1.5px solid rgba(201, 151, 38, 0.38);
   border-radius: var(--radius-lg);
   padding: 3.5rem;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 18px 48px rgba(58, 5, 14, 0.08);
 }
 
 .home-visit-grid {
@@ -1856,8 +1860,8 @@ h1, h2, h3, h4, h5, h6,
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(74, 8, 19, 0.4));
-  color: var(--zari-champagne);
+  background: #FBF4E4;
+  color: var(--maroon-deep);
   border: 1px solid var(--zari-gold);
   font-size: 0.78rem;
   font-weight: 800;
@@ -1865,7 +1869,7 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 20px;
   letter-spacing: 0.08em;
   margin-bottom: 1.2rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(201, 151, 38, 0.15);
 }
 
 .live-pulse {
@@ -1881,15 +1885,14 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--font-regal);
   font-size: clamp(1.6rem, 3.2vw, 2.3rem);
   font-weight: 800;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   line-height: 1.25;
   margin-bottom: 1rem;
 }
 
 .home-visit-desc {
   font-size: 0.95rem;
-  color: var(--text-primary);
-  opacity: 0.88;
+  color: var(--text-muted);
   line-height: 1.7;
   margin-bottom: 1.8rem;
 }
@@ -1909,7 +1912,7 @@ h1, h2, h3, h4, h5, h6,
   color: var(--text-primary);
 }
 .perk-item i {
-  color: #34D399;
+  color: #0F7F40;
   margin-top: 0.2rem;
   font-size: 1.1rem;
 }
@@ -1920,15 +1923,9 @@ h1, h2, h3, h4, h5, h6,
   gap: 1rem;
 }
 .home-visit-ctas .btn-secondary {
-  color: var(--zari-champagne);
-  border-color: rgba(212, 175, 55, 0.45);
-  background: rgba(212, 175, 55, 0.12);
-}
-.home-visit-ctas .btn-secondary:hover {
-  background: var(--maroon);
-  color: #FFFFFF;
-  border-color: var(--zari-gold);
-}
+  color: var(--maroon-deep);
+  border-color: rgba(201, 151, 38, 0.55);
+  background: #FBF4E4;
 }
 .home-visit-ctas .btn-secondary:hover {
   background: var(--maroon);
@@ -1937,12 +1934,12 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .doorstep-card {
-  background: linear-gradient(135deg, #30050D 0%, #1A0205 100%);
+  background: linear-gradient(135deg, #5C0B1A 0%, #38050E 100%);
   color: #FFFFFF;
-  border: 1.5px solid rgba(212, 168, 83, 0.4);
+  border: 1.5px solid rgba(212, 168, 83, 0.45);
   border-radius: var(--radius-md);
   padding: 2.2rem;
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.45), 0 0 25px rgba(212, 168, 83, 0.12);
+  box-shadow: 0 16px 40px rgba(58, 5, 14, 0.25), 0 0 22px rgba(212, 168, 83, 0.14);
 }
 
 .doorstep-badge {
@@ -2025,15 +2022,15 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .contact-detail-card {
-  background: var(--kora-bg);
-  border: 1px solid rgba(212, 168, 83, 0.25);
+  background: #FFFFFF;
+  border: 1px solid rgba(201, 151, 38, 0.34);
   border-radius: var(--radius-md);
   padding: 1.75rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   margin-bottom: 1.5rem;
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 10px 28px rgba(58, 5, 14, 0.07);
 }
 
 .contact-item-row {
@@ -2063,7 +2060,7 @@ h1, h2, h3, h4, h5, h6,
   display: block;
   font-family: var(--font-regal);
   font-size: 0.95rem;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
 }
 .contact-item-info a {
   display: block;
@@ -2071,15 +2068,15 @@ h1, h2, h3, h4, h5, h6,
   font-size: 1rem;
   margin-top: 0.15rem;
 }
-.phone-link { color: #34D399; }
-.ig-link    { color: #F472B6; }
+.phone-link { color: #0F7F40; }
+.ig-link    { color: #B83280; }
 .sub-text   { display: block; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
-.contact-item-info p { font-size: 0.82rem; color: var(--text-primary); opacity: 0.85; margin-top: 0.2rem; }
+.contact-item-info p { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
 
 /* Royal Handloom Guarantee Parchment Card */
 .trust-dispatch-card {
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: #FBF4E4;
+  border: 1px solid rgba(201, 151, 38, 0.42);
   border-radius: var(--radius-md);
   padding: 1.35rem;
   display: flex;
@@ -2087,38 +2084,37 @@ h1, h2, h3, h4, h5, h6,
   gap: 1rem;
 }
 .trust-dispatch-card i {
-  color: var(--zari-gold);
+  color: var(--zari-dark);
   font-size: 1.4rem;
   margin-top: 0.2rem;
 }
 .trust-dispatch-card strong {
   display: block;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   font-size: 0.88rem;
   font-family: var(--font-regal);
 }
 .trust-dispatch-card p {
   font-size: 0.8rem;
-  color: var(--text-primary);
-  opacity: 0.85;
+  color: var(--text-muted);
   margin-top: 0.2rem;
   line-height: 1.5;
 }
 
 /* Contact Form */
 .contact-form-wrap {
-  background: linear-gradient(180deg, #1C0307 0%, #100103 100%);
-  border: 1.5px solid rgba(212, 175, 55, 0.35);
+  background: #FFFFFF;
+  border: 1.5px solid rgba(201, 151, 38, 0.36);
   border-radius: var(--radius-lg);
   padding: 2.5rem;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 18px 46px rgba(58, 5, 14, 0.08);
 }
 
 .form-header-card h3 {
   font-family: var(--font-regal);
   font-size: 1.3rem;
   font-weight: 700;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
   margin-bottom: 0.25rem;
 }
 .form-header-card p {
@@ -2149,7 +2145,7 @@ h1, h2, h3, h4, h5, h6,
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: var(--zari-champagne);
+  color: var(--maroon-deep);
 }
 
 .form-group input,
@@ -2157,24 +2153,24 @@ h1, h2, h3, h4, h5, h6,
 .form-group textarea {
   width: 100%;
   padding: 0.8rem 1rem;
-  border: 1.5px solid rgba(212, 175, 55, 0.35);
+  border: 1.5px solid rgba(201, 151, 38, 0.42);
   border-radius: var(--radius-sm);
-  background: rgba(14, 2, 4, 0.85);
+  background: #FFFDF9;
   font-family: var(--font-sans);
   font-size: 0.9rem;
-  color: #FFFFFF;
+  color: var(--text-primary);
   outline: none;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: var(--zari-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.3);
+  border-color: var(--maroon);
+  box-shadow: 0 0 0 3px rgba(201, 151, 38, 0.25);
 }
 .form-group select option {
-  background: #140205;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: var(--text-primary);
 }
 
 .enquiry-dual-buttons {
@@ -2200,9 +2196,9 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .btn-ig-submit {
-  background: rgba(184, 50, 128, 0.15);
-  color: #F472B6;
-  border: 1.5px solid rgba(184, 50, 128, 0.5);
+  background: #FDF2F8;
+  color: #B83280;
+  border: 1.5px solid rgba(184, 50, 128, 0.45);
 }
 .btn-ig-submit:hover {
   background: #B83280;
@@ -2221,10 +2217,10 @@ h1, h2, h3, h4, h5, h6,
    FOOTER (ROYAL NOIR & MOLTEN GOLD)
    ============================================================ */
 .footer {
-  background: #100103;
+  background: linear-gradient(180deg, #4B0814 0%, #2B030A 100%);
   color: var(--text-light);
   padding: 4.5rem 0 2rem;
-  border-top: 1px solid rgba(212, 168, 83, 0.25);
+  border-top: 1px solid rgba(212, 168, 83, 0.32);
 }
 
 .footer-inner {
@@ -2414,12 +2410,12 @@ h1, h2, h3, h4, h5, h6,
   width: 100%;
   max-width: 980px;
   max-height: 92vh;
-  background: linear-gradient(180deg, #1C0307 0%, #0E0103 100%);
+  background: linear-gradient(180deg, #4B0814 0%, #2A030A 100%);
   border-radius: var(--radius-lg);
-  border: 1.5px solid rgba(212, 175, 55, 0.45);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(212, 175, 55, 0.22);
+  border: 1.5px solid rgba(212, 175, 55, 0.5);
+  box-shadow: 0 30px 80px rgba(28, 2, 7, 0.75), 0 0 40px rgba(212, 175, 55, 0.22);
   overflow-y: auto;
-  color: var(--text-primary);
+  color: var(--text-light);
   transform: scale(0.94) translateY(20px);
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2460,13 +2456,13 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .lightbox-img-col {
-  background: linear-gradient(180deg, #140205 0%, #0A0103 100%);
+  background: linear-gradient(180deg, #3A050E 0%, #220208 100%);
   padding: 2.2rem 1.8rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  border-right: 1px solid rgba(212, 175, 55, 0.22);
+  border-right: 1px solid rgba(212, 175, 55, 0.25);
 }
 
 .lightbox-img-container {
@@ -2602,7 +2598,7 @@ h1, h2, h3, h4, h5, h6,
 }
 .lightbox-thumb-hint {
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: rgba(245, 226, 179, 0.72);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -2666,7 +2662,7 @@ h1, h2, h3, h4, h5, h6,
 }
 .thumb-name {
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: rgba(250, 246, 240, 0.72);
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
@@ -2679,7 +2675,7 @@ h1, h2, h3, h4, h5, h6,
 
 .lightbox-zoom-note {
   font-size: 0.74rem;
-  color: var(--text-muted);
+  color: rgba(250, 246, 240, 0.75);
   margin-top: 1rem;
   display: flex;
   align-items: center;
@@ -2764,7 +2760,7 @@ h1, h2, h3, h4, h5, h6,
 
 .lightbox-price-original {
   font-size: 0.95rem;
-  color: var(--text-muted);
+  color: rgba(250, 246, 240, 0.55);
   text-decoration: line-through;
 }
 
@@ -2780,10 +2776,9 @@ h1, h2, h3, h4, h5, h6,
 
 .lightbox-description {
   font-size: 0.9rem;
-  color: var(--text-primary);
+  color: rgba(255, 253, 248, 0.9);
   line-height: 1.65;
   margin-bottom: 1.3rem;
-  opacity: 0.92;
 }
 
 .lightbox-specs-grid {
@@ -2814,7 +2809,7 @@ h1, h2, h3, h4, h5, h6,
 .lightbox-spec-item span {
   display: block;
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: rgba(250, 246, 240, 0.72);
 }
 
 .lightbox-actions-group {
@@ -2926,7 +2921,7 @@ h1, h2, h3, h4, h5, h6,
 
 .lightbox-security-note {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: rgba(250, 246, 240, 0.75);
   text-align: center;
   display: flex;
   align-items: center;
@@ -2980,14 +2975,14 @@ h1, h2, h3, h4, h5, h6,
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(16, 2, 4, 0.98);
+  background: rgba(54, 4, 13, 0.98);
   backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(212, 168, 83, 0.35);
+  border-top: 1px solid rgba(212, 168, 83, 0.4);
   z-index: 999;
   padding: 0.45rem 0.5rem;
   justify-content: space-around;
   align-items: center;
-  box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 -6px 25px rgba(38, 4, 10, 0.35);
 }
 
 .mob-act-btn {
@@ -3221,9 +3216,9 @@ h1, h2, h3, h4, h5, h6,
   bottom: 0;
   width: 90vw;
   max-width: 440px;
-  background: linear-gradient(180deg, #1A0205 0%, #120104 100%);
+  background: linear-gradient(180deg, #4B0814 0%, #2A030A 100%);
   border-left: 1px solid var(--zari-border-light);
-  box-shadow: -15px 0 50px rgba(0, 0, 0, 0.85);
+  box-shadow: -15px 0 45px rgba(38, 4, 10, 0.55);
   z-index: 99997;
   display: flex;
   flex-direction: column;
