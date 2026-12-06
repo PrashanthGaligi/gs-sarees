@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — G S Sarees</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-main">G S Sarees</div>
+      <div class="logo-sub">Handloom Heritage</div>
+      <span class="admin-badge">Admin Panel</span>
+    </div>
+    <p class="login-title">Sign in to manage your store</p>
+    <form class="login-form" id="loginForm" novalidate>
+      <div class="form-field">
+        <label for="admin-email">Email Address</label>
+        <input type="email" id="admin-email" placeholder="admin@gssarees.com" required autocomplete="email" />
+      </div>
+      <div class="form-field">
+        <label for="admin-password">Password</label>
+        <input type="password" id="admin-password" placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+      <p class="login-error" id="loginError">Invalid email or password. Please try again.</p>
+      <button type="submit" class="btn-login" id="loginBtn">
+        <span id="loginBtnText">Sign In</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboard">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">G S Sarees</div>
+      <div class="sidebar-logo-sub">Admin Panel</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Manage</div>
+      <div class="sidebar-link active" data-tab="sarees" id="nav-sarees">
+        <span class="nav-icon">🧣</span> Sarees
+      </div>
+      <div class="sidebar-link" data-tab="testimonials" id="nav-testimonials">
+        <span class="nav-icon">💬</span> Testimonials
+      </div>
+      <div class="sidebar-link" data-tab="contact" id="nav-contact">
+        <span class="nav-icon">📞</span> Contact Settings
+      </div>
+
+      <div class="nav-section-label" style="margin-top:1rem;">Quick Links</div>
+      <a class="sidebar-link" href="index.html" target="_blank" id="nav-view-site">
+        <span class="nav-icon">🌐</span> View Website
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="font-size:0.75rem;color:var(--admin-muted);margin-bottom:0.5rem;" id="admin-email-display"></div>
+      <button class="btn-logout" id="logoutBtn">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Sarees</div>
+      <div class="topbar-user">
+        <span class="user-dot"></span>
+        <span id="topbar-email"></span>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Firebase Setup Banner (shown when not configured) -->
+      <div class="setup-banner" id="setupBanner" style="display:none;">
+        <div class="setup-banner-icon">⚠️</div>
+        <div>
+          <h3>Firebase Not Configured Yet</h3>
+          <p>
+            Open <code>firebase-config.js</code> and replace the placeholder values with your Firebase project credentials,
+            then set <code>FIREBASE_CONFIGURED = true</code>. Changes won't save until this is done.
+            <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Go to Firebase Console ↗</a>
+          </p>
+        </div>
+      </div>
+
+      <!-- ── SAREES PANEL ── -->
+      <div class="tab-panel active" id="panel-sarees">
+        <div class="page-header">
+          <div>
+            <h2>Sarees Collection</h2>
+            <p>Add, edit, or remove sarees from your gallery</p>
+          </div>
+          <button class="btn-primary" id="addSareeBtn">＋ Add Saree</button>
+        </div>
+        <div class="admin-sarees-grid" id="sareesGrid">
+          <div class="loading-state">
+            <div class="spinner"></div> Loading sarees…
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TESTIMONIALS PANEL ── -->
+      <div class="tab-panel" id="panel-testimonials">
+        <div class="page-header">
+          <div>
+            <h2>Customer Testimonials</h2>
+            <p>Manage reviews shown on the website</p>
+          </div>
+          <button class="btn-primary" id="addTestimonialBtn">＋ Add Review</button>
+        </div>
+        <div class="testimonials-list" id="testimonialsList">
+          <div class="loading-state">
+            <div class="spinner"></div> Loading testimonials…
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CONTACT PANEL ── -->
+      <div class="tab-panel" id="panel-contact">
+        <div class="page-header">
+          <div>
+            <h2>Contact Settings</h2>
+            <p>Update your contact details shown on the website</p>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>Contact Information</h3>
+          <form class="settings-form" id="contactSettingsForm">
+            <div class="settings-field">
+              <label for="s-whatsapp">WhatsApp Number</label>
+              <input type="tel" id="s-whatsapp" placeholder="+91 98765 43210" />
+              <span class="settings-hint">Include country code, e.g. +91 98765 43210</span>
+            </div>
+            <div class="settings-field">
+              <label for="s-instagram">Instagram Handle</label>
+              <input type="text" id="s-instagram" placeholder="@gs_sarees" />
+            </div>
+            <div class="settings-field">
+              <label for="s-email">Email Address</label>
+              <input type="email" id="s-email" placeholder="contact@gssarees.com" />
+            </div>
+            <div class="settings-field">
+              <label for="s-address">Address / Location (optional)</label>
+              <textarea id="s-address" placeholder="e.g. Hyderabad, Telangana"></textarea>
+            </div>
+            <button type="submit" class="btn-primary" id="saveContactBtn">💾 Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </main>
+</div><!-- /dashboard -->
+
+<!-- ===== ADD / EDIT SAREE MODAL ===== -->
+<div class="modal-overlay" id="sareeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="sareeModalTitle">Add New Saree</h3>
+      <button class="modal-close" id="sareeModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-field admin-photos-section">
+        <label class="photos-section-label">
+          <i class="fa-solid fa-camera"></i> Saree Photos (3 Authentic Viewing Angles)
+        </label>
+        <div class="local-img-guide">
+          <div class="guide-step">
+            <span class="guide-num">1</span>
+            <div>
+              <strong>Copy saree photos</strong> into your website's <code>images/</code> folder.
+              <a href="#" id="openImagesFolder" class="open-folder-link">Open images folder ↗</a>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">2</span>
+            <div><strong>Type or select the filenames</strong> for all 3 angles below (e.g. <code>gadwal_saree.jpg</code>)</div>
+          </div>
+        </div>
+
+        <div class="photo-angles-grid">
+          <!-- Angle 1: Full Drape View -->
+          <div class="photo-angle-card">
+            <div class="angle-header">
+              <span class="angle-badge badge-drape">ANGLE 1</span>
+              <strong>Full Drape View *</strong>
+            </div>
+            <p class="angle-desc">Main full saree drape photo</p>
+            <div class="filename-input-wrap">
+              <span class="filename-prefix">images/</span>
+              <input type="text" id="sareeImageFilename" placeholder="gadwal_saree.jpg" autocomplete="off" />
+            </div>
+            <img class="img-preview" id="imgPreview" alt="Full Drape Preview" />
+            <p class="img-preview-hint" id="imgPreviewHint" style="display:none;">⚠️ File not found in images/</p>
+          </div>
+
+          <!-- Angle 2: Grand Pallu & Zari -->
+          <div class="photo-angle-card">
+            <div class="angle-header">
+              <span class="angle-badge badge-pallu">ANGLE 2</span>
+              <strong>Grand Pallu &amp; Zari</strong>
+            </div>
+            <p class="angle-desc">Pallu motifs &amp; contrast border</p>
+            <div class="filename-input-wrap">
+              <span class="filename-prefix">images/</span>
+              <input type="text" id="sareeImageFilename2" placeholder="gadwal_silk2.jpg" autocomplete="off" />
+            </div>
+            <img class="img-preview" id="imgPreview2" alt="Grand Pallu Preview" />
+            <p class="img-preview-hint" id="imgPreviewHint2" style="display:none;">⚠️ File not found in images/</p>
+          </div>
+
+          <!-- Angle 3: Border & Weave Texture -->
+          <div class="photo-angle-card">
+            <div class="angle-header">
+              <span class="angle-badge badge-texture">ANGLE 3</span>
+              <strong>Weave Texture Close-up</strong>
+            </div>
+            <p class="angle-desc">Microscopic pit-loom detail</p>
+            <div class="filename-input-wrap">
+              <span class="filename-prefix">images/</span>
+              <input type="text" id="sareeImageFilename3" placeholder="craft_bg.jpg" autocomplete="off" />
+            </div>
+            <img class="img-preview" id="imgPreview3" alt="Weave Texture Preview" />
+            <p class="img-preview-hint" id="imgPreviewHint3" style="display:none;">⚠️ File not found in images/</p>
+          </div>
+        </div>
+
+        <div class="quick-img-suggestions">
+          <span class="suggestions-label">💡 Quick select from existing images in folder:</span>
+          <div class="quick-chips">
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('gadwal_saree.jpg')">gadwal_saree.jpg</button>
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('gadwal_silk2.jpg')">gadwal_silk2.jpg</button>
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('featured_bridal.jpg')">featured_bridal.jpg</button>
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('kanchi_saree.jpg')">kanchi_saree.jpg</button>
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('narayanpet_saree.jpg')">narayanpet_saree.jpg</button>
+            <button type="button" class="quick-chip-btn" onclick="applyQuickFilename('craft_bg.jpg')">craft_bg.jpg</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-field">
+        <label for="saree-name">Saree Name *</label>
+        <input type="text" id="saree-name" placeholder="e.g. Gadwal Pattu — Crimson Gold" />
+      </div>
+
+      <div class="modal-field">
+        <label for="saree-desc">Description</label>
+        <textarea id="saree-desc" placeholder="e.g. Pure silk · Zari border · Traditional motifs"></textarea>
+      </div>
+
+      <div class="modal-field">
+        <label for="saree-collection">Collection / Category *</label>
+        <select id="saree-collection">
+          <option value="">— Select Collection —</option>
+          <option value="gadwal">Gadwal</option>
+          <option value="kanchi">Kanchipuram</option>
+          <option value="narayanpet">Narayanpet</option>
+          <option value="others">Others</option>
+        </select>
+      </div>
+
+      <div class="modal-field">
+        <label for="saree-tag">Badge / Tag</label>
+        <input type="text" id="saree-tag" placeholder="e.g. Bestseller, New Arrival, Bridal Special" />
+      </div>
+
+      <!-- Pricing: Dual Option (Single Price OR Discounted with Strikethrough) -->
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label for="saree-price">Loom / Selling Price (₹) *</label>
+          <input type="number" id="saree-price" placeholder="e.g. 18500" min="0" />
+          <span class="field-hint">The actual price customers pay.</span>
+        </div>
+        <div class="modal-field">
+          <label for="saree-original-price">Original Retail Price (₹) (Optional)</label>
+          <input type="number" id="saree-original-price" placeholder="e.g. 24500" min="0" />
+          <span class="field-hint">Leave blank to show <strong>one price</strong>. If entered, it will be <strong>struck off</strong> to show a discount!</span>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">⭐ Feature on Homepage</div>
+          <div class="toggle-sub">Show this saree in the Featured Collection section</div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="saree-featured" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" id="sareeModalCancel">Cancel</button>
+      <button class="btn-primary" id="sareeModalSave">💾 Save Saree</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADD TESTIMONIAL MODAL ===== -->
+<div class="modal-overlay" id="testimonialModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Customer Review</h3>
+      <button class="modal-close" id="testimonialModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label for="t-name">Customer Name *</label>
+        <input type="text" id="t-name" placeholder="e.g. Padma Lakshmi" />
+      </div>
+      <div class="modal-field">
+        <label for="t-location">City / Location</label>
+        <input type="text" id="t-location" placeholder="e.g. Hyderabad" />
+      </div>
+      <div class="modal-field">
+        <label for="t-text">Review Text *</label>
+        <textarea id="t-text" rows="4" placeholder="What did the customer say about the saree?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" id="testimonialModalCancel">Cancel</button>
+      <button class="btn-primary" id="testimonialModalSave">💾 Save Review</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM DELETE DIALOG ===== -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <h3 id="confirmTitle">Delete this item?</h3>
+    <p id="confirmMessage">This action cannot be undone.</p>
+    <div class="confirm-actions">
+      <button class="btn-ghost" id="confirmCancel">Cancel</button>
+      <button class="btn-danger" id="confirmDelete">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Firebase SDK (v9 compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+<script src="firebase-config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
