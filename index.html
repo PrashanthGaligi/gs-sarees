@@ -14,7 +14,7 @@
   <!-- FontAwesome 6 for Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <link rel="stylesheet" href="style.css?v=2.3" />
+  <link rel="stylesheet" href="style.css?v=3.0" />
 </head>
 <body>
 
@@ -127,13 +127,15 @@
 
       <div class="hero-cta reveal-up delay-4">
         <a href="#collections" class="btn-primary" id="hero-explore-btn">
-          <span>EXPLORE HANDLOOM WEAVES</span> <i class="fa-solid fa-arrow-right-long"></i>
+          <span>EXPLORE COLLECTIONS</span> <i class="fa-solid fa-arrow-right-long"></i>
         </a>
         <a href="#contact" class="btn-secondary" id="hero-homevisit-btn">
           <i class="fa-solid fa-house-chimney"></i> BOOK FREE HOME TRIAL
         </a>
-        <a href="https://wa.me/919876543210?text=Namaste%20Master%20Weaver!%20I%20would%20like%20to%20view%20your%20latest%20sarees%20on%20WhatsApp." target="_blank" rel="noopener" class="btn-wa-hero">
-          <i class="fa-brands fa-whatsapp"></i> CHAT ON WHATSAPP
+      </div>
+      <div class="hero-wa-link-wrap reveal-up delay-4">
+        <a href="https://wa.me/919876543210?text=Namaste%20Master%20Weaver!%20I%20would%20like%20to%20view%20your%20latest%20sarees%20on%20WhatsApp." target="_blank" rel="noopener" class="btn-wa-hero hero-wa-link">
+          <i class="fa-brands fa-whatsapp"></i> Chat directly with Master Weaver on WhatsApp
         </a>
       </div>
     </div>
@@ -421,7 +423,7 @@
   </section>
 
   <!-- ===== 3. COLLECTIONS GALLERY ===== -->
-  <section id="collections" class="collections section-pad section-dark">
+  <section id="collections" class="collections section-pad">
     <div class="container">
       <div class="section-header reveal-up">
         <span class="section-label">EXPLORE BY MASTER WEAVE</span>
@@ -1623,10 +1625,10 @@
       <div class="lightbox-content-grid">
         <!-- Photo Section (Multi-Photo Interactive Gallery) -->
         <div class="lightbox-img-col">
-          <div class="lightbox-img-container">
+          <div class="lightbox-img-container" id="lightboxImgContainer">
             <img id="lightboxImg" src="" alt="Saree Drape Preview" />
             <div class="lightbox-tag-pill" id="lightboxTag"></div>
-            <div class="lightbox-silk-mark"><i class="fa-solid fa-certificate"></i> SILK MARK CERTIFIED</div>
+            <div class="lightbox-silk-mark"><i class="fa-solid fa-certificate"></i> SILK MARK</div>
 
             <!-- Prev & Next Angle Navigation Arrows -->
             <button type="button" class="lightbox-nav-arrow prev" id="lightboxPrevBtn" onclick="lightboxPrevImage()" aria-label="Previous view angle">

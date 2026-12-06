@@ -31,6 +31,7 @@ const testimonialsList = document.getElementById('testimonialsList');
 document.addEventListener('DOMContentLoaded', () => {
   initFirebase();
   setupNavigation();
+  setupGithubUploadConfig();
   setupSareeModal();
   setupTestimonialModal();
   setupContactForm();
@@ -365,6 +366,10 @@ async function openEditSaree(id) {
   updateAnglePreview('sareeImageFilename', 'imgPreview', 'imgPreviewHint');
   updateAnglePreview('sareeImageFilename2', 'imgPreview2', 'imgPreviewHint2');
   updateAnglePreview('sareeImageFilename3', 'imgPreview3', 'imgPreviewHint3');
+  ['uploadStatus1', 'uploadStatus2', 'uploadStatus3'].forEach(uid => {
+    const el = document.getElementById(uid);
+    if (el) { el.textContent = ''; el.classList.remove('error'); }
+  });
 
   openModal('sareeModal');
 }
@@ -492,6 +497,10 @@ function setupSareeModal() {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });
+    ['uploadStatus1', 'uploadStatus2', 'uploadStatus3'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = ''; el.classList.remove('error'); }
+    });
 
     openModal('sareeModal');
   });
@@ -520,16 +529,272 @@ function setupSareeModal() {
   setupAngleInput('sareeImageFilename2', 'imgPreview2', 'imgPreviewHint2');
   setupAngleInput('sareeImageFilename3', 'imgPreview3', 'imgPreviewHint3');
 
+  // Setup direct device-to-GitHub file uploaders for all 3 angles
+  setupAngleUploader('sareeFileUpload1', 'sareeImageFilename', 'imgPreview', 'imgPreviewHint', 'uploadStatus1', 1);
+  setupAngleUploader('sareeFileUpload2', 'sareeImageFilename2', 'imgPreview2', 'imgPreviewHint2', 'uploadStatus2', 2);
+  setupAngleUploader('sareeFileUpload3', 'sareeImageFilename3', 'imgPreview3', 'imgPreviewHint3', 'uploadStatus3', 3);
+
   // Open images folder button
   const openFolderBtn = document.getElementById('openImagesFolder');
   if (openFolderBtn) {
     openFolderBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      // Works when opened as a local file
       const path = window.location.href.replace('admin.html', 'images/');
       window.open(path, '_blank');
     });
   }
+}
+
+// ============================================================
+//  DIRECT GITHUB IMAGES/ UPLOADER
+// ============================================================
+function getGithubUploadConfig() {
+  return {
+    repo: (localStorage.getItem('gs_gh_repo') || 'PrashanthGaligi/gs-sarees').trim(),
+    branch: (localStorage.getItem('gs_gh_branch') || 'main').trim(),
+    token: (localStorage.getItem('gs_gh_token') || '').trim()
+  };
+}
+
+function updateGithubStatusBadge() {
+  const dot = document.getElementById('ghStatusDot');
+  const txt = document.getElementById('ghStatusText');
+  const cfg = getGithubUploadConfig();
+  if (!dot || !txt) return;
+  if (cfg.token) {
+    dot.classList.add('connected');
+    txt.textContent = `Git Connected (${cfg.repo})`;
+  } else {
+    dot.classList.remove('connected');
+    txt.textContent = 'Setup Git Upload';
+  }
+}
+
+function setupGithubUploadConfig() {
+  const cfgBox   = document.getElementById('githubUploadConfigBox');
+  const toggleBtn = document.getElementById('toggleGithubCfgBtn');
+  const closeBtn = document.getElementById('closeGithubCfgBtn');
+  const saveBtn  = document.getElementById('saveGithubCfgBtn');
+  const clearBtn = document.getElementById('clearGithubCfgBtn');
+  const repoEl   = document.getElementById('ghRepoInput');
+  const branchEl = document.getElementById('ghBranchInput');
+  const tokenEl  = document.getElementById('ghTokenInput');
+
+  const cfg = getGithubUploadConfig();
+  if (repoEl) repoEl.value = cfg.repo;
+  if (branchEl) branchEl.value = cfg.branch;
+  if (tokenEl) tokenEl.value = cfg.token;
+  updateGithubStatusBadge();
+
+  toggleBtn?.addEventListener('click', () => {
+    if (!cfgBox) return;
+    cfgBox.style.display = cfgBox.style.display === 'none' ? 'block' : 'none';
+  });
+  closeBtn?.addEventListener('click', () => {
+    if (cfgBox) cfgBox.style.display = 'none';
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    localStorage.removeItem('gs_gh_token');
+    if (tokenEl) tokenEl.value = '';
+    updateGithubStatusBadge();
+    showToast('GitHub upload token cleared from this browser.', 'info');
+  });
+
+  saveBtn?.addEventListener('click', async () => {
+    const repo = repoEl?.value.trim() || 'PrashanthGaligi/gs-sarees';
+    const branch = branchEl?.value.trim() || 'main';
+    const token = tokenEl?.value.trim() || '';
+
+    if (!token) {
+      showToast('Paste your GitHub fine-grained token first.', 'error');
+      return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Testing…';
+
+    try {
+      const ok = await testGithubUploadConnection(repo, token);
+      if (!ok.canPush) {
+        throw new Error(ok.reason || 'Token lacks write permission on ' + repo);
+      }
+      localStorage.setItem('gs_gh_repo', repo);
+      localStorage.setItem('gs_gh_branch', branch);
+      localStorage.setItem('gs_gh_token', token);
+      updateGithubStatusBadge();
+      if (cfgBox) cfgBox.style.display = 'none';
+      showToast(`Connected! Uploads will commit to ${repo}/images/`, 'success');
+    } catch (err) {
+      showToast('GitHub check failed: ' + err.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save & Test Connection';
+    }
+  });
+}
+
+async function testGithubUploadConnection(repo, token) {
+  const res = await fetch(`https://api.github.com/repos/${repo}`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json'
+    }
+  });
+  if (!res.ok) {
+    return { canPush: false, reason: `HTTP ${res.status} — verify repo name & token` };
+  }
+  const data = await res.json();
+  const canPush = Boolean(data.permissions && (data.permissions.push || data.permissions.admin));
+  return {
+    canPush,
+    reason: canPush ? '' : 'Token does not have Contents Read & Write permission'
+  };
+}
+
+function buildCleanImageFilename(originalName, sareeName, angleNum) {
+  const baseSource = (sareeName || originalName || 'saree')
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 36) || 'saree';
+  const stamp = Date.now().toString().slice(-6);
+  return `${baseSource}-a${angleNum}-${stamp}.jpg`;
+}
+
+function compressImageToJpeg(file, maxDim = 1400, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image format'));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const base64 = dataUrl.split(',')[1];
+        const sizeKB = Math.round((base64.length * 3) / 4 / 1024);
+        resolve({ base64, dataUrl, sizeKB });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadImageToGitHub(filename, base64Content) {
+  const cfg = getGithubUploadConfig();
+  if (!cfg.token) {
+    throw new Error('GitHub token not connected');
+  }
+  const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/images/${encodeURIComponent(filename)}`;
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+
+  // Check if file already exists to supply sha on update
+  let sha = null;
+  const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+  if (checkRes.ok) {
+    const existing = await checkRes.json();
+    sha = existing.sha || null;
+  }
+
+  const putRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      message: `Upload saree photo: images/${filename}`,
+      content: base64Content,
+      branch: cfg.branch,
+      ...(sha ? { sha } : {})
+    })
+  });
+
+  if (!putRes.ok) {
+    const errBody = await putRes.json().catch(() => ({}));
+    throw new Error(errBody.message || `GitHub HTTP ${putRes.status}`);
+  }
+  return putRes.json();
+}
+
+function setupAngleUploader(fileInputId, filenameInputId, previewId, hintId, statusId, angleNum) {
+  const fileEl = document.getElementById(fileInputId);
+  const nameEl = document.getElementById(filenameInputId);
+  const prevEl = document.getElementById(previewId);
+  const hintEl = document.getElementById(hintId);
+  const statusEl = document.getElementById(statusId);
+  if (!fileEl) return;
+
+  fileEl.addEventListener('change', async () => {
+    const file = fileEl.files?.[0];
+    if (!file) return;
+
+    const cfg = getGithubUploadConfig();
+    if (!cfg.token) {
+      const cfgBox = document.getElementById('githubUploadConfigBox');
+      if (cfgBox) cfgBox.style.display = 'block';
+      showToast('Connect your GitHub token once above to upload straight into images/.', 'info');
+      fileEl.value = '';
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.classList.remove('error');
+      statusEl.textContent = 'Compressing photo…';
+    }
+
+    try {
+      const { base64, dataUrl, sizeKB } = await compressImageToJpeg(file);
+      if (prevEl) {
+        prevEl.src = dataUrl;
+        prevEl.style.display = 'block';
+      }
+      if (hintEl) hintEl.style.display = 'none';
+
+      const sareeNameVal = document.getElementById('saree-name')?.value || '';
+      const cleanName = buildCleanImageFilename(file.name, sareeNameVal, angleNum);
+
+      if (statusEl) {
+        statusEl.textContent = `Uploading (${sizeKB} KB) to GitHub…`;
+      }
+
+      await uploadImageToGitHub(cleanName, base64);
+
+      if (nameEl) nameEl.value = cleanName;
+      if (statusEl) {
+        statusEl.textContent = `✓ Committed: images/${cleanName} (~30s to go live)`;
+      }
+      showToast(`Uploaded images/${cleanName} to GitHub!`, 'success');
+    } catch (err) {
+      console.error('Upload error:', err);
+      if (statusEl) {
+        statusEl.classList.add('error');
+        statusEl.textContent = 'Upload failed: ' + err.message;
+      }
+      showToast('Upload failed: ' + err.message, 'error');
+    } finally {
+      fileEl.value = '';
+    }
+  });
 }
 
 function closeSareeModal() { closeModal('sareeModal'); }

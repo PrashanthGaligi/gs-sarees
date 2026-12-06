@@ -923,6 +923,151 @@ img { display: block; max-width: 100%; }
   color: var(--admin-gold);
 }
 
+/* Direct GitHub Upload UI */
+.photos-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+.gh-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  color: var(--admin-text);
+  transition: all 0.2s ease;
+}
+.gh-status-pill:hover {
+  border-color: var(--admin-gold);
+  background: rgba(201, 168, 76, 0.14);
+}
+.gh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #F59E0B;
+}
+.gh-dot.connected {
+  background: #10B981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+.gh-config-box {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.gh-config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--admin-gold);
+}
+.gh-close-mini {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--admin-muted);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+.gh-config-help {
+  font-size: 0.72rem;
+  color: var(--admin-muted);
+  line-height: 1.5;
+  margin-bottom: 0.7rem;
+}
+.gh-config-help a {
+  color: var(--admin-gold);
+  text-decoration: underline;
+}
+.gh-config-grid {
+  display: grid;
+  grid-template-columns: 1fr 0.45fr 1.25fr;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+@media (max-width: 680px) {
+  .gh-config-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.gh-config-grid input {
+  padding: 0.5rem 0.65rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  color: var(--admin-text);
+  font-size: 0.76rem;
+}
+.gh-config-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.btn-gh-save {
+  padding: 0.45rem 0.9rem;
+  background: var(--admin-gold);
+  color: #1A0205;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-gh-clear {
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  color: #FF8A80;
+  border: 1px solid rgba(255, 138, 128, 0.35);
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.angle-upload-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.52rem 0.65rem;
+  background: rgba(201, 168, 76, 0.14);
+  border: 1px dashed rgba(201, 168, 76, 0.55);
+  border-radius: 7px;
+  color: var(--admin-gold);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+.angle-upload-btn:hover {
+  background: rgba(201, 168, 76, 0.25);
+  border-style: solid;
+}
+.upload-status-text {
+  font-size: 0.68rem;
+  min-height: 0;
+  color: #5EEAD4;
+  word-break: break-word;
+}
+.upload-status-text.error {
+  color: #FF8A80;
+}
+
 /* Toggle */
 .toggle-row {
   display: flex;

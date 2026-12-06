@@ -375,19 +375,39 @@ function getSareeImages(saree) {
     ];
   }
 
-  if (Array.isArray(saree.images) && saree.images.length >= 2) {
-    return saree.images.map((item, idx) => {
-      if (typeof item === 'string') {
-        const defaultTags = ['DRAPE', 'PALLU', 'TEXTURE'];
+  if (Array.isArray(saree.images) && saree.images.length >= 1) {
+    const cleanImages = saree.images
+      .map((item, idx) => {
+        const defaultTags = ['DRAPE', 'PALLU', 'WEAVE'];
         const defaultLabels = ['Full Drape View', 'Grand Pallu & Zari', 'Border & Weave Texture'];
-        return {
-          src: item,
-          label: defaultLabels[idx] || `Angle ${idx + 1}`,
-          tag: defaultTags[idx] || `VIEW ${idx + 1}`
-        };
+        if (typeof item === 'string') {
+          if (!item.trim()) return null;
+          return {
+            src: item.trim(),
+            label: defaultLabels[idx] || `Angle ${idx + 1}`,
+            tag: defaultTags[idx] || `VIEW ${idx + 1}`
+          };
+        }
+        if (item && item.src && String(item.src).trim()) {
+          return {
+            src: String(item.src).trim(),
+            label: item.label || defaultLabels[idx] || `Angle ${idx + 1}`,
+            tag: item.tag || defaultTags[idx] || `VIEW ${idx + 1}`
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (cleanImages.length >= 2) {
+      return cleanImages;
+    }
+    if (cleanImages.length === 1) {
+      // Single explicit custom photo — keep clean 1-angle view unless matched
+      if (saree.images.length === 1) {
+        return cleanImages;
       }
-      return item;
-    });
+    }
   }
 
   const main = saree.imageUrl || 'images/hero_banner.jpg';
@@ -469,10 +489,15 @@ function switchLightboxImage(index) {
   const angleTextEl = document.getElementById('lightboxAngleText');
 
   if (imgEl) {
-    imgEl.style.opacity = '0.35';
-    imgEl.src = current.src;
-    imgEl.onload = () => { imgEl.style.opacity = '1'; };
-    setTimeout(() => { imgEl.style.opacity = '1'; }, 180);
+    const currentSrcAttr = imgEl.getAttribute('src');
+    if (currentSrcAttr === current.src) {
+      imgEl.style.opacity = '1';
+    } else {
+      imgEl.style.opacity = '0.45';
+      imgEl.onload = () => { imgEl.style.opacity = '1'; };
+      imgEl.src = current.src;
+      setTimeout(() => { imgEl.style.opacity = '1'; }, 220);
+    }
   }
 
   if (angleTextEl) {
@@ -495,13 +520,23 @@ function lightboxNextImage() {
 
 function renderLightboxThumbnails() {
   const strip = document.getElementById('lightboxThumbnailsStrip');
+  const thumbsWrap = document.querySelector('.lightbox-thumbnails-wrap');
+  const prevBtn = document.getElementById('lightboxPrevBtn');
+  const nextBtn = document.getElementById('lightboxNextBtn');
   if (!strip) return;
 
   const images = window._currentLightboxImages;
-  if (!images || !images.length) {
+  if (!images || images.length <= 1) {
     strip.innerHTML = '';
+    if (thumbsWrap) thumbsWrap.style.display = 'none';
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
     return;
   }
+
+  if (thumbsWrap) thumbsWrap.style.display = 'block';
+  if (prevBtn) prevBtn.style.display = 'flex';
+  if (nextBtn) nextBtn.style.display = 'flex';
 
   strip.innerHTML = images.map((img, idx) => {
     const isActive = idx === window._currentLightboxIndex;
@@ -536,6 +571,14 @@ function openSareeModal(data) {
   const images = getSareeImages(data);
   window._currentLightboxImages = images;
   window._currentLightboxIndex = 0;
+
+  // Preload all viewing angles so mobile switching is instant
+  images.forEach(item => {
+    if (item?.src) {
+      const pre = new Image();
+      pre.src = item.src;
+    }
+  });
 
   const imgEl         = document.getElementById('lightboxImg');
   const tagEl         = document.getElementById('lightboxTag');
@@ -669,7 +712,27 @@ function setupLightboxListeners() {
     }
   });
 
-  // ESC key closes modal or bag drawer, Left/Right arrow cycles lightbox photos
+  // Mobile Touch Swipe inside Lightbox photo container
+  const imgBox = document.getElementById('lightboxImgContainer') || modal.querySelector('.lightbox-img-container');
+  if (imgBox) {
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    imgBox.addEventListener('touchstart', (e) => {
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+    }, { passive: true });
+    imgBox.addEventListener('touchend', (e) => {
+      if (!window._currentLightboxImages || window._currentLightboxImages.length <= 1) return;
+      const dx = swipeStartX - e.changedTouches[0].clientX;
+      const dy = swipeStartY - e.changedTouches[0].clientY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0) lightboxNextImage();
+        else lightboxPrevImage();
+      }
+    }, { passive: true });
+  }
+
+  // ESC key closes modal or drawers, Left/Right arrow cycles lightbox photos
   document.addEventListener('keydown', (e) => {
     if (modal.classList.contains('active')) {
       if (e.key === 'ArrowLeft') {
@@ -683,6 +746,7 @@ function setupLightboxListeners() {
     if (e.key === 'Escape') {
       if (modal.classList.contains('active')) closeSareeLightbox();
       closeBagDrawer();
+      closeNavDrawer();
     }
   });
 }
@@ -1148,9 +1212,7 @@ function loadFeaturedSarees(db) {
             <div class="featured-img-wrap" onclick="openSareeModal(window._sareeCatalogMap['${sareeId}'])">
               ${img}
               <div class="card-tag-pill">${badge}</div>
-              <div class="silk-mark-pill"><i class="fa-solid fa-certificate"></i> Silk Mark</div>
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="tap-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i> Tap to View</div>
               <div class="featured-overlay">
                 <div class="overlay-actions">
                   <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="action-btn-wa">
@@ -1215,15 +1277,25 @@ function loadCollectionSarees(db) {
 
     Object.entries(byCollection).forEach(([key, sarees]) => {
       const panel = document.getElementById('panel-' + key);
-      if (!panel || !sarees.length) return;
+      if (!panel) return;
       const grid = panel.querySelector('.collection-grid');
       if (!grid) return;
+
+      if (!sarees.length) {
+        grid.innerHTML = `
+          <div style="grid-column:1/-1;text-align:center;padding:3rem 1.5rem;background:#FFFFFF;border:1px solid rgba(184,134,45,0.25);border-radius:14px;">
+            <p style="font-family:var(--font-regal);color:var(--maroon-deep);font-size:1.05rem;margin-bottom:0.5rem;">NEW LOOM ARRIVALS COMING SOON IN THIS WEAVE</p>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1.1rem;">Message our master weaver on WhatsApp for live pit-loom photos &amp; custom weaving requests.</p>
+            <a href="https://wa.me/${MASTER_WEAVER_WA.replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" class="btn-primary" style="display:inline-flex;">ASK MASTER WEAVER</a>
+          </div>`;
+        return;
+      }
 
       grid.innerHTML = sarees.map((s) => {
         const sareeId = s.id;
         const img = s.imageUrl
           ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
-          : `<div class="placeholder-img" style="background:#2E070D;display:flex;align-items:center;justify-content:center;height:100%;color:#EBD8A5;font-size:2rem;"><i class="fa-solid fa-ribbon"></i></div>`;
+          : `<div class="placeholder-img" style="background:#F5EFE6;display:flex;align-items:center;justify-content:center;height:100%;color:#6E1222;font-size:2rem;"><i class="fa-solid fa-ribbon"></i></div>`;
 
         const sPrice = (s.price !== undefined && s.price !== null && s.price !== '') ? Number(s.price) : null;
         const sOrigPrice = (s.originalPrice !== undefined && s.originalPrice !== null && s.originalPrice !== '') ? Number(s.originalPrice) : null;
@@ -1247,7 +1319,6 @@ function loadCollectionSarees(db) {
             <div class="col-img-wrap" onclick="openSareeModal(window._sareeCatalogMap['${sareeId}'])">
               ${img}
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="tap-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i> Tap to View</div>
               <div class="col-overlay">
                 <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="col-enquire-btn">
                   <i class="fa-brands fa-whatsapp"></i> ⚡ BUY NOW
@@ -1314,9 +1385,14 @@ function loadContactSettings(db) {
       const waNumber = d.whatsapp.replace(/\D/g, '');
       const waHref   = `https://wa.me/${waNumber}?text=${encodeURIComponent('Namaste GS Sarees Creations! I am interested in your handloom collection.')}`;
 
-      document.querySelectorAll('.whatsapp-float, #contactWhatsAppLink, .wa-top, .mob-wa').forEach(el => {
+      document.querySelectorAll('.whatsapp-float, #contactWhatsAppLink, .wa-top, .mob-wa, .hero-wa-link, .drawer-wa-btn, .wa-chip').forEach(el => {
         if (el) el.href = waHref;
       });
+      const visitCallout = document.querySelector('.visit-callout-box a');
+      if (visitCallout) {
+        visitCallout.href = waHref;
+        visitCallout.textContent = `WhatsApp ${d.whatsapp} ↗`;
+      }
       const waDisplay = document.querySelector('#contactWhatsAppLink');
       if (waDisplay) waDisplay.textContent = d.whatsapp;
     }
