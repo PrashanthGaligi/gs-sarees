@@ -948,7 +948,7 @@ function renderBag() {
   const retailRow      = document.getElementById('bagRetailRow');
 
   if (totalItemsEl)  totalItemsEl.textContent = `${totals.count} Saree${totals.count === 1 ? '' : 's'}`;
-  if (totalAmountEl) totalAmountEl.textContent = `₹${totals.totalCurrent.toLocaleString('en-IN')}`;
+  if (totalAmountEl) totalAmountEl.textContent = totals.totalCurrent > 0 ? `₹${totals.totalCurrent.toLocaleString('en-IN')}` : 'Artisan Direct';
 
   if (totals.totalSavings > 0) {
     if (retailRow) retailRow.style.display = 'flex';
