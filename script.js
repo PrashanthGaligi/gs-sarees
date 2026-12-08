@@ -8,7 +8,7 @@
 'use strict';
 
 // Default Master Weaver Contact
-let MASTER_WEAVER_WA = '919876543210';
+let MASTER_WEAVER_WA = '919004008274';
 let MASTER_WEAVER_IG = 'gs_sarees';
 
 document.addEventListener('DOMContentLoaded', () => {
