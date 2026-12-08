@@ -1159,21 +1159,44 @@ function setupContactFormHandlers() {
   }
 })();
 
+function getTimestampMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (ts instanceof Date) return ts.getTime();
+  return Number(ts) || 0;
+}
+
+function sortSareesByOrder(a, b) {
+  const aHas = a.sortOrder !== undefined && a.sortOrder !== null && a.sortOrder !== '' && !isNaN(Number(a.sortOrder));
+  const bHas = b.sortOrder !== undefined && b.sortOrder !== null && b.sortOrder !== '' && !isNaN(Number(b.sortOrder));
+  const aOrd = aHas ? Number(a.sortOrder) : Number.MAX_SAFE_INTEGER;
+  const bOrd = bHas ? Number(b.sortOrder) : Number.MAX_SAFE_INTEGER;
+  if (aOrd !== bOrd) return aOrd - bOrd;
+  const diff = getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+  if (diff !== 0) return diff;
+  return (a.name || '').localeCompare(b.name || '');
+}
+
+window.sortSareesByOrder = sortSareesByOrder;
+
 /* ——— Featured Sarees from Firebase ——— */
 function loadFeaturedSarees(db) {
   db.collection('sarees')
     .where('isFeatured', '==', true)
-    .limit(4)
     .get()
     .then(snapshot => {
       if (snapshot.empty) return;
       const grid = document.getElementById('featuredGrid');
       if (!grid) return;
 
-      grid.innerHTML = snapshot.docs.map((doc, i) => {
-        const s = doc.data();
-        const sareeId = doc.id;
-        window._sareeCatalogMap[sareeId] = { id: sareeId, ...s };
+      const featuredDocs = snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .sort(sortSareesByOrder);
+
+      grid.innerHTML = featuredDocs.map((s, i) => {
+        const sareeId = s.id;
+        window._sareeCatalogMap[sareeId] = s;
 
         const badge = s.tag || 'Master Weave';
         const img = s.imageUrl
@@ -1256,15 +1279,16 @@ function loadFeaturedSarees(db) {
 
 /* ——— Collection Sarees from Firebase ——— */
 function loadCollectionSarees(db) {
-  db.collection('sarees').orderBy('createdAt', 'desc').get().then(snapshot => {
+  db.collection('sarees').get().then(snapshot => {
     if (snapshot.empty) return;
 
-    const allSarees = [];
+    const allSarees = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort(sortSareesByOrder);
+
     const byCollection = { all: [], gadwal: [], kanchi: [], narayanpet: [], others: [] };
-    snapshot.docs.forEach(doc => {
-      const s = { id: doc.id, ...doc.data() };
-      window._sareeCatalogMap[doc.id] = s;
-      allSarees.push(s);
+    allSarees.forEach(s => {
+      window._sareeCatalogMap[s.id] = s;
       byCollection.all.push(s);
       const key = s.collection && byCollection[s.collection] ? s.collection : 'others';
       byCollection[key].push(s);

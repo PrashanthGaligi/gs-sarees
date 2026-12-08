@@ -13,6 +13,7 @@ let firebaseReady = false;
 let currentEditId    = null;
 let localImagePath   = null;   // stores 'images/filename.jpg'
 let confirmCallback  = null;
+window._adminSareesList = [];
 
 // ——— DOM refs ———
 const loginScreen   = document.getElementById('login-screen');
@@ -32,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFirebase();
   setupNavigation();
   setupGithubUploadConfig();
+  setupImageEditorModal();
   setupSareeModal();
   setupTestimonialModal();
   setupContactForm();
@@ -164,19 +166,42 @@ function loadAllData() {
 }
 
 // ============================================================
-//  SAREES — FIRESTORE
+//  SAREES — ORDERING & FIRESTORE
 // ============================================================
+function getTimestampMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (ts instanceof Date) return ts.getTime();
+  return Number(ts) || 0;
+}
+
+function sortSareesByOrder(a, b) {
+  const aHas = a.sortOrder !== undefined && a.sortOrder !== null && a.sortOrder !== '' && !isNaN(Number(a.sortOrder));
+  const bHas = b.sortOrder !== undefined && b.sortOrder !== null && b.sortOrder !== '' && !isNaN(Number(b.sortOrder));
+  const aOrd = aHas ? Number(a.sortOrder) : Number.MAX_SAFE_INTEGER;
+  const bOrd = bHas ? Number(b.sortOrder) : Number.MAX_SAFE_INTEGER;
+  if (aOrd !== bOrd) return aOrd - bOrd;
+  const diff = getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+  if (diff !== 0) return diff;
+  return (a.name || '').localeCompare(b.name || '');
+}
+
 function loadSarees() {
   if (!firebaseReady) { renderSareesDemoMode(); return; }
 
   sareesGrid.innerHTML = '<div class="loading-state"><div class="spinner"></div> Loading sarees…</div>';
 
-  db.collection('sarees').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+  db.collection('sarees').onSnapshot(snapshot => {
     if (snapshot.empty) {
+      window._adminSareesList = [];
       renderEmptySarees();
       return;
     }
-    const sarees = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const sarees = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort(sortSareesByOrder);
+    window._adminSareesList = sarees;
     renderSarees(sarees);
   }, err => {
     console.error(err);
@@ -185,8 +210,10 @@ function loadSarees() {
 }
 
 function renderSarees(sarees) {
+  window._adminSareesList = sarees;
   if (!sarees.length) { renderEmptySarees(); return; }
-  sareesGrid.innerHTML = sarees.map(s => sareeCard(s)).join('');
+  const total = sarees.length;
+  sareesGrid.innerHTML = sarees.map((s, idx) => sareeCard(s, idx, total)).join('');
   attachSareeActions();
 }
 
@@ -199,7 +226,7 @@ function renderEmptySarees() {
     </div>`;
 }
 
-function sareeCard(s) {
+function sareeCard(s, idx = 0, total = 1) {
   const imgContent = s.imageUrl
     ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
     : `<div class="no-img">🧣</div>`;
@@ -219,7 +246,10 @@ function sareeCard(s) {
 
   return `
     <div class="admin-saree-card" data-id="${s.id}">
-      <div class="admin-saree-img">${imgContent}</div>
+      <div class="admin-saree-img">
+        <span class="order-pos-badge" title="Display position">#${idx + 1}</span>
+        ${imgContent}
+      </div>
       <div class="admin-saree-body">
         <div class="admin-saree-name" title="${s.name}">${s.name}</div>
         <div class="admin-saree-tag">${s.tag || ''}</div>
@@ -231,6 +261,12 @@ function sareeCard(s) {
             ${s.isFeatured ? '⭐ Featured' : '☆ Feature'}
           </button>
           <button class="btn-danger saree-delete-btn" data-id="${s.id}" data-name="${s.name}">🗑️</button>
+        </div>
+        <div class="admin-order-actions">
+          <span class="order-row-label">Order: ${s.sortOrder ?? (idx + 1)}</span>
+          <button type="button" class="btn-order saree-move-top" data-id="${s.id}" ${idx === 0 ? 'disabled' : ''} title="Move to #1">Top</button>
+          <button type="button" class="btn-order saree-move-up" data-id="${s.id}" ${idx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
+          <button type="button" class="btn-order saree-move-down" data-id="${s.id}" ${idx >= total - 1 ? 'disabled' : ''} title="Move Down">↓</button>
         </div>
       </div>
     </div>`;
@@ -246,6 +282,51 @@ function attachSareeActions() {
   document.querySelectorAll('.saree-feature-btn').forEach(btn => {
     btn.addEventListener('click', () => toggleFeatureSaree(btn.dataset.id, btn));
   });
+  document.querySelectorAll('.saree-move-up').forEach(btn => {
+    btn.addEventListener('click', () => moveSareeOrder(btn.dataset.id, -1));
+  });
+  document.querySelectorAll('.saree-move-down').forEach(btn => {
+    btn.addEventListener('click', () => moveSareeOrder(btn.dataset.id, 1));
+  });
+  document.querySelectorAll('.saree-move-top').forEach(btn => {
+    btn.addEventListener('click', () => moveSareeOrder(btn.dataset.id, 'top'));
+  });
+}
+
+async function moveSareeOrder(id, mode) {
+  const list = [...(window._adminSareesList || [])];
+  const idx = list.findIndex(s => s.id === id);
+  if (idx === -1) return;
+
+  let targetIdx = idx;
+  if (mode === 'top') targetIdx = 0;
+  else targetIdx = idx + Number(mode);
+
+  if (targetIdx < 0 || targetIdx >= list.length || targetIdx === idx) return;
+
+  const [moved] = list.splice(idx, 1);
+  list.splice(targetIdx, 0, moved);
+
+  const updated = list.map((item, i) => ({ ...item, sortOrder: i + 1 }));
+
+  if (!firebaseReady) {
+    renderSarees(updated);
+    showToast(`Moved "${moved.name}" to position #${targetIdx + 1} (Demo Mode)`, 'success');
+    return;
+  }
+
+  try {
+    const batch = db.batch();
+    updated.forEach((item, i) => {
+      const ref = db.collection('sarees').doc(item.id);
+      batch.update(ref, { sortOrder: i + 1 });
+    });
+    await batch.commit();
+    showToast(`Moved "${moved.name}" to position #${targetIdx + 1}!`, 'success');
+  } catch (err) {
+    console.error('Reorder failed:', err);
+    showToast('Error updating order: ' + err.message, 'error');
+  }
 }
 
 async function saveSaree() {
@@ -253,8 +334,8 @@ async function saveSaree() {
   const desc          = document.getElementById('saree-desc').value.trim();
   const collection    = document.getElementById('saree-collection').value;
   const tag           = document.getElementById('saree-tag').value.trim();
+  const orderVal      = document.getElementById('saree-order')?.value.trim() || '';
   const featured      = document.getElementById('saree-featured').checked;
-  const filename      = document.getElementById('sareeImageFilename').value.trim();
   const priceVal      = document.getElementById('saree-price').value.trim();
   const origPriceVal  = document.getElementById('saree-original-price').value.trim();
 
@@ -263,6 +344,7 @@ async function saveSaree() {
 
   const price         = priceVal !== '' ? Number(priceVal) : null;
   const originalPrice = origPriceVal !== '' ? Number(origPriceVal) : null;
+  const sortOrder     = orderVal !== '' ? Number(orderVal) : null;
 
   const saveBtn = document.getElementById('sareeModalSave');
   saveBtn.disabled = true;
@@ -273,38 +355,22 @@ async function saveSaree() {
     const filename2 = document.getElementById('sareeImageFilename2')?.value.trim() || '';
     const filename3 = document.getElementById('sareeImageFilename3')?.value.trim() || '';
 
-    // Build image paths: supports local images/ filenames or full https:// URLs
-    let imageUrl = resolveAdminImagePath(filename1);
+    // Build image paths strictly from current boxes (so clearing an angle removes it)
+    const imageUrl = resolveAdminImagePath(filename1);
+    const img2     = resolveAdminImagePath(filename2);
+    const img3     = resolveAdminImagePath(filename3);
 
-    if (currentEditId && !filename1) {
-      const existing = await db.collection('sarees').doc(currentEditId).get();
-      imageUrl = existing.data()?.imageUrl || null;
-    }
-
-    const img2 = resolveAdminImagePath(filename2);
-    const img3 = resolveAdminImagePath(filename3);
-
-    // Build 3 viewing angles array
     const images = [];
-    if (imageUrl) {
-      images.push({ src: imageUrl, label: 'Full Drape View', tag: 'DRAPE' });
-    }
-    if (img2) {
-      images.push({ src: img2, label: 'Grand Pallu & Zari', tag: 'PALLU' });
-    } else if (imageUrl) {
-      images.push({ src: imageUrl, label: 'Grand Pallu & Zari', tag: 'PALLU' });
-    }
-    if (img3) {
-      images.push({ src: img3, label: 'Border & Weave Texture', tag: 'WEAVE' });
-    } else if (imageUrl) {
-      images.push({ src: imageUrl, label: 'Border & Weave Texture', tag: 'WEAVE' });
-    }
+    if (imageUrl) images.push({ src: imageUrl, label: 'Full Drape View', tag: 'DRAPE' });
+    if (img2)     images.push({ src: img2, label: 'Grand Pallu & Zari', tag: 'PALLU' });
+    if (img3)     images.push({ src: img3, label: 'Border & Weave Texture', tag: 'WEAVE' });
 
     const data = {
       name, description: desc, collection, tag, isFeatured: featured,
+      sortOrder: sortOrder,
       price: price,
       originalPrice: originalPrice,
-      imageUrl: imageUrl || null,
+      imageUrl: imageUrl || img2 || img3 || null,
       images: images.length ? images : null,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -342,6 +408,8 @@ async function openEditSaree(id) {
   document.getElementById('saree-desc').value             = s.description || '';
   document.getElementById('saree-collection').value       = s.collection || '';
   document.getElementById('saree-tag').value              = s.tag || '';
+  const orderEl = document.getElementById('saree-order');
+  if (orderEl) orderEl.value = (s.sortOrder !== undefined && s.sortOrder !== null) ? s.sortOrder : '';
   document.getElementById('saree-featured').checked       = s.isFeatured || false;
   document.getElementById('saree-price').value          = (s.price !== undefined && s.price !== null) ? s.price : '';
   document.getElementById('saree-original-price').value = (s.originalPrice !== undefined && s.originalPrice !== null) ? s.originalPrice : '';
@@ -480,6 +548,8 @@ function setupSareeModal() {
     document.getElementById('saree-desc').value               = '';
     document.getElementById('saree-collection').value         = '';
     document.getElementById('saree-tag').value                = '';
+    const orderEl = document.getElementById('saree-order');
+    if (orderEl) orderEl.value = '';
     document.getElementById('saree-featured').checked         = false;
     document.getElementById('saree-price').value              = '';
     document.getElementById('saree-original-price').value     = '';
@@ -736,64 +806,322 @@ async function uploadImageToGitHub(filename, base64Content) {
   return putRes.json();
 }
 
-function setupAngleUploader(fileInputId, filenameInputId, previewId, hintId, statusId, angleNum) {
-  const fileEl = document.getElementById(fileInputId);
-  const nameEl = document.getElementById(filenameInputId);
-  const prevEl = document.getElementById(previewId);
-  const hintEl = document.getElementById(hintId);
-  const statusEl = document.getElementById(statusId);
-  if (!fileEl) return;
+function getAngleDOMIds(num) {
+  const suffix = num === 1 ? '' : String(num);
+  return {
+    inputId: 'sareeImageFilename' + suffix,
+    previewId: 'imgPreview' + suffix,
+    hintId: 'imgPreviewHint' + suffix,
+    statusId: 'uploadStatus' + num
+  };
+}
 
-  fileEl.addEventListener('change', async () => {
-    const file = fileEl.files?.[0];
-    if (!file) return;
+function swapSareeAngles(aNum, bNum) {
+  const a = getAngleDOMIds(aNum);
+  const b = getAngleDOMIds(bNum);
+  const inA = document.getElementById(a.inputId);
+  const inB = document.getElementById(b.inputId);
+  const stA = document.getElementById(a.statusId);
+  const stB = document.getElementById(b.statusId);
+  if (!inA || !inB) return;
 
+  const tmpVal = inA.value;
+  inA.value = inB.value;
+  inB.value = tmpVal;
+
+  if (stA && stB) {
+    const tmpSt = stA.textContent;
+    stA.textContent = stB.textContent;
+    stB.textContent = tmpSt;
+  }
+
+  updateAnglePreview(a.inputId, a.previewId, a.hintId);
+  updateAnglePreview(b.inputId, b.previewId, b.hintId);
+  showToast(`Swapped Angle ${aNum} and Angle ${bNum}!`, 'info');
+}
+
+function clearSareeAngle(angleNum) {
+  const d = getAngleDOMIds(angleNum);
+  const input = document.getElementById(d.inputId);
+  const preview = document.getElementById(d.previewId);
+  const hint = document.getElementById(d.hintId);
+  const status = document.getElementById(d.statusId);
+
+  if (input) input.value = '';
+  if (preview) { preview.src = ''; preview.style.display = 'none'; }
+  if (hint) hint.style.display = 'none';
+  if (status) { status.textContent = ''; status.classList.remove('error'); }
+}
+
+// ============================================================
+//  3:4 PORTRAIT CROP & ROTATE STUDIO
+// ============================================================
+const _cropState = {
+  angleNum: 1,
+  originalName: 'saree.jpg',
+  img: null,
+  rotation: 0,
+  zoom: 1,
+  brightness: 100,
+  panX: 0,
+  panY: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0
+};
+
+function setupImageEditorModal() {
+  const canvas = document.getElementById('cropEditorCanvas');
+  const zoomSlider = document.getElementById('cropZoomSlider');
+  const brightSlider = document.getElementById('cropBrightSlider');
+  if (!canvas) return;
+
+  document.getElementById('imageEditorClose')?.addEventListener('click', () => closeModal('imageEditorModal'));
+  document.getElementById('imageEditorCancel')?.addEventListener('click', () => closeModal('imageEditorModal'));
+
+  document.getElementById('cropRotateLeftBtn')?.addEventListener('click', () => {
+    _cropState.rotation = (_cropState.rotation + 270) % 360;
+    renderCropCanvas();
+  });
+  document.getElementById('cropRotateRightBtn')?.addEventListener('click', () => {
+    _cropState.rotation = (_cropState.rotation + 90) % 360;
+    renderCropCanvas();
+  });
+  document.getElementById('cropResetBtn')?.addEventListener('click', () => {
+    _cropState.rotation = 0;
+    _cropState.zoom = 1;
+    _cropState.brightness = 100;
+    _cropState.panX = 0;
+    _cropState.panY = 0;
+    if (zoomSlider) zoomSlider.value = '1';
+    if (brightSlider) brightSlider.value = '100';
+    updateEditorLabels();
+    renderCropCanvas();
+  });
+
+  zoomSlider?.addEventListener('input', () => {
+    _cropState.zoom = Number(zoomSlider.value);
+    updateEditorLabels();
+    renderCropCanvas();
+  });
+  brightSlider?.addEventListener('input', () => {
+    _cropState.brightness = Number(brightSlider.value);
+    updateEditorLabels();
+    renderCropCanvas();
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    _cropState.dragging = true;
+    _cropState.lastX = e.clientX;
+    _cropState.lastY = e.clientY;
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!_cropState.dragging) return;
+    _cropState.panX += (e.clientX - _cropState.lastX);
+    _cropState.panY += (e.clientY - _cropState.lastY);
+    _cropState.lastX = e.clientX;
+    _cropState.lastY = e.clientY;
+    renderCropCanvas();
+  });
+  canvas.addEventListener('pointerup', () => { _cropState.dragging = false; });
+  canvas.addEventListener('pointercancel', () => { _cropState.dragging = false; });
+
+  document.getElementById('cropDownloadBtn')?.addEventListener('click', () => {
+    try {
+      const { dataUrl } = exportCroppedJpeg();
+      const sareeNameVal = document.getElementById('saree-name')?.value || '';
+      const cleanName = buildCleanImageFilename(_cropState.originalName, sareeNameVal, _cropState.angleNum);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = cleanName;
+      a.click();
+      showToast(`Downloaded ${cleanName}`, 'success');
+    } catch (err) {
+      showToast('Could not export image: ' + err.message, 'error');
+    }
+  });
+
+  document.getElementById('cropUploadGitBtn')?.addEventListener('click', async () => {
     const cfg = getGithubUploadConfig();
     if (!cfg.token) {
+      closeModal('imageEditorModal');
       const cfgBox = document.getElementById('githubUploadConfigBox');
       if (cfgBox) cfgBox.style.display = 'block';
-      showToast('Connect your GitHub token once above to upload straight into images/.', 'info');
-      fileEl.value = '';
+      showToast('Connect your GitHub token once above to upload directly to images/.', 'info');
       return;
     }
 
-    if (statusEl) {
-      statusEl.classList.remove('error');
-      statusEl.textContent = 'Compressing photo…';
-    }
+    const btn = document.getElementById('cropUploadGitBtn');
+    const d = getAngleDOMIds(_cropState.angleNum);
+    const nameEl = document.getElementById(d.inputId);
+    const prevEl = document.getElementById(d.previewId);
+    const hintEl = document.getElementById(d.hintId);
+    const statusEl = document.getElementById(d.statusId);
+
+    btn.disabled = true;
+    btn.textContent = 'Uploading…';
 
     try {
-      const { base64, dataUrl, sizeKB } = await compressImageToJpeg(file);
-      if (prevEl) {
-        prevEl.src = dataUrl;
-        prevEl.style.display = 'block';
-      }
-      if (hintEl) hintEl.style.display = 'none';
-
+      const { base64, dataUrl, sizeKB } = exportCroppedJpeg();
       const sareeNameVal = document.getElementById('saree-name')?.value || '';
-      const cleanName = buildCleanImageFilename(file.name, sareeNameVal, angleNum);
+      const cleanName = buildCleanImageFilename(_cropState.originalName, sareeNameVal, _cropState.angleNum);
 
       if (statusEl) {
+        statusEl.classList.remove('error');
         statusEl.textContent = `Uploading (${sizeKB} KB) to GitHub…`;
       }
 
       await uploadImageToGitHub(cleanName, base64);
 
       if (nameEl) nameEl.value = cleanName;
+      if (prevEl) {
+        prevEl.src = dataUrl;
+        prevEl.style.display = 'block';
+      }
+      if (hintEl) hintEl.style.display = 'none';
       if (statusEl) {
         statusEl.textContent = `✓ Committed: images/${cleanName} (~30s to go live)`;
       }
-      showToast(`Uploaded images/${cleanName} to GitHub!`, 'success');
+      showToast(`Uploaded edited photo to images/${cleanName}!`, 'success');
+      closeModal('imageEditorModal');
     } catch (err) {
-      console.error('Upload error:', err);
+      console.error('Crop upload error:', err);
       if (statusEl) {
         statusEl.classList.add('error');
         statusEl.textContent = 'Upload failed: ' + err.message;
       }
       showToast('Upload failed: ' + err.message, 'error');
     } finally {
-      fileEl.value = '';
+      btn.disabled = false;
+      btn.textContent = '📤 Apply & Upload to Git';
     }
+  });
+}
+
+function updateEditorLabels() {
+  const z = document.getElementById('cropZoomLabel');
+  const b = document.getElementById('cropBrightLabel');
+  if (z) z.textContent = _cropState.zoom.toFixed(2).replace(/\.00$/, '.0') + '×';
+  if (b) b.textContent = _cropState.brightness + '%';
+}
+
+function drawCropFrameToCanvas(targetCanvas, scaleFactor = 1) {
+  const img = _cropState.img;
+  if (!targetCanvas || !img) return;
+  const ctx = targetCanvas.getContext('2d');
+  const cw = targetCanvas.width;
+  const ch = targetCanvas.height;
+
+  ctx.save();
+  ctx.fillStyle = '#140508';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.filter = `brightness(${_cropState.brightness}%)`;
+
+  const rad = (_cropState.rotation * Math.PI) / 180;
+  const rotated = _cropState.rotation % 180 !== 0;
+  const natW = rotated ? img.naturalHeight : img.naturalWidth;
+  const natH = rotated ? img.naturalWidth : img.naturalHeight;
+  const coverScale = Math.max(cw / natW, ch / natH) * _cropState.zoom;
+
+  ctx.translate(cw / 2 + _cropState.panX * scaleFactor, ch / 2 + _cropState.panY * scaleFactor);
+  ctx.rotate(rad);
+  ctx.drawImage(
+    img,
+    -(img.naturalWidth * coverScale) / 2,
+    -(img.naturalHeight * coverScale) / 2,
+    img.naturalWidth * coverScale,
+    img.naturalHeight * coverScale
+  );
+  ctx.restore();
+}
+
+function renderCropCanvas() {
+  const canvas = document.getElementById('cropEditorCanvas');
+  drawCropFrameToCanvas(canvas, 1);
+}
+
+function exportCroppedJpeg() {
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = 990;
+  outCanvas.height = 1320;
+  drawCropFrameToCanvas(outCanvas, 3);
+  const dataUrl = outCanvas.toDataURL('image/jpeg', 0.86);
+  const base64 = dataUrl.split(',')[1];
+  const sizeKB = Math.round((base64.length * 3) / 4 / 1024);
+  return { base64, dataUrl, sizeKB };
+}
+
+function openImageEditorWithSrc(src, angleNum, originalName = 'saree.jpg') {
+  const img = new Image();
+  if (/^https?:\/\//i.test(src)) {
+    img.crossOrigin = 'anonymous';
+  }
+  img.onload = () => {
+    _cropState.angleNum = angleNum;
+    _cropState.originalName = originalName;
+    _cropState.img = img;
+    _cropState.rotation = 0;
+    _cropState.zoom = 1;
+    _cropState.brightness = 100;
+    _cropState.panX = 0;
+    _cropState.panY = 0;
+
+    const titleEl = document.getElementById('imageEditorTitle');
+    if (titleEl) titleEl.textContent = `Crop & Rotate Photo (Angle ${angleNum})`;
+    const zSlider = document.getElementById('cropZoomSlider');
+    const bSlider = document.getElementById('cropBrightSlider');
+    if (zSlider) zSlider.value = '1';
+    if (bSlider) bSlider.value = '100';
+    updateEditorLabels();
+    renderCropCanvas();
+    openModal('imageEditorModal');
+  };
+  img.onerror = () => {
+    showToast('Could not load this image into the editor (CORS or missing file).', 'error');
+  };
+  img.src = src;
+}
+
+function openAngleImageEditor(angleNum) {
+  const d = getAngleDOMIds(angleNum);
+  const input = document.getElementById(d.inputId);
+  const preview = document.getElementById(d.previewId);
+  const rawVal = input?.value.trim() || '';
+  const previewSrc = (preview && preview.style.display !== 'none' && preview.src) ? preview.src : '';
+  const targetSrc = previewSrc.startsWith('data:') ? previewSrc : (resolveAdminImagePath(rawVal) || previewSrc);
+
+  if (!targetSrc) {
+    showToast(`Select or upload a photo for Angle ${angleNum} first.`, 'info');
+    return;
+  }
+  openImageEditorWithSrc(targetSrc, angleNum, rawVal || `angle-${angleNum}.jpg`);
+}
+
+window.swapSareeAngles = swapSareeAngles;
+window.clearSareeAngle = clearSareeAngle;
+window.openAngleImageEditor = openAngleImageEditor;
+window.sortSareesByOrder = sortSareesByOrder;
+window.moveSareeOrder = moveSareeOrder;
+
+function setupAngleUploader(fileInputId, filenameInputId, previewId, hintId, statusId, angleNum) {
+  const fileEl = document.getElementById(fileInputId);
+  if (!fileEl) return;
+
+  fileEl.addEventListener('change', () => {
+    const file = fileEl.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+      showToast('Could not read the selected photo.', 'error');
+      fileEl.value = '';
+    };
+    reader.onload = () => {
+      openImageEditorWithSrc(reader.result, angleNum, file.name);
+      fileEl.value = '';
+    };
+    reader.readAsDataURL(file);
   });
 }
 
@@ -974,7 +1302,9 @@ function openModal(id) {
 }
 function closeModal(id) {
   document.getElementById(id).classList.remove('open');
-  document.body.style.overflow = '';
+  if (!document.querySelector('.modal-overlay.open')) {
+    document.body.style.overflow = '';
+  }
 }
 
 // Close modal on overlay click
@@ -1031,6 +1361,11 @@ function showToast(message, type = 'info') {
 // ============================================================
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    const editorModal = document.getElementById('imageEditorModal');
+    if (editorModal && editorModal.classList.contains('open')) {
+      closeModal('imageEditorModal');
+      return;
+    }
     document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
   }
 });
