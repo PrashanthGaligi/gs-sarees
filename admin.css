@@ -445,6 +445,7 @@ img { display: block; max-width: 100%; }
 .admin-saree-card:hover { border-color: rgba(201,168,76,0.3); transform: translateY(-2px); }
 
 .admin-saree-img {
+  position: relative;
   width: 100%;
   aspect-ratio: 3/4;
   object-fit: cover;
@@ -454,6 +455,20 @@ img { display: block; max-width: 100%; }
   justify-content: center;
   color: var(--admin-muted);
   font-size: 2rem;
+}
+
+.order-pos-badge {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  background: rgba(20, 4, 8, 0.86);
+  color: var(--admin-gold);
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.18rem 0.5rem;
+  border-radius: 12px;
+  z-index: 2;
 }
 
 .admin-saree-img img {
@@ -523,6 +538,40 @@ img { display: block; max-width: 100%; }
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+}
+
+.admin-order-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--admin-border);
+}
+.order-row-label {
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+  margin-right: auto;
+}
+.btn-order {
+  padding: 0.25rem 0.55rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-order:hover:not(:disabled) {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold);
+  background: rgba(201, 168, 76, 0.12);
+}
+.btn-order:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* ——— TESTIMONIALS LIST ——— */
@@ -1262,4 +1311,130 @@ img { display: block; max-width: 100%; }
   .topbar { padding: 1rem; }
   .page-content { padding: 1.25rem; }
   .admin-sarees-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+}
+
+/* ——— ANGLE CARD MINI ACTIONS & 3:4 CROP STUDIO ——— */
+.angle-mini-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.btn-angle-mini {
+  flex: 1 1 auto;
+  padding: 0.32rem 0.45rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  color: var(--admin-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.btn-angle-mini:hover {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold);
+}
+.btn-angle-mini.primary {
+  background: rgba(201, 168, 76, 0.14);
+  border-color: rgba(201, 168, 76, 0.4);
+  color: var(--admin-gold);
+}
+.btn-angle-mini.danger:hover {
+  border-color: #FF8A80;
+  color: #FF8A80;
+  background: rgba(229, 57, 53, 0.1);
+}
+
+#imageEditorModal {
+  z-index: 560;
+}
+.modal-editor {
+  max-width: 500px;
+}
+.editor-subtitle {
+  font-size: 0.78rem;
+  color: var(--admin-muted);
+  margin-bottom: 0.85rem;
+  line-height: 1.45;
+}
+.crop-canvas-stage {
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  border-radius: 12px;
+  padding: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+#cropEditorCanvas {
+  width: 270px;
+  height: 360px;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(201, 168, 76, 0.65);
+  background: #140508;
+  cursor: grab;
+  touch-action: none;
+}
+#cropEditorCanvas:active {
+  cursor: grabbing;
+}
+.editor-controls-box {
+  background: var(--admin-surface2);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.editor-btn-row {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.btn-editor-tool {
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  color: var(--admin-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-editor-tool:hover {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold);
+}
+.editor-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.74rem;
+  color: var(--admin-muted);
+}
+.slider-row span {
+  display: flex;
+  justify-content: space-between;
+}
+.slider-row strong {
+  color: var(--admin-gold);
+}
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--admin-gold);
+}
+.editor-footer-wrap {
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

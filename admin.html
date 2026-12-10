@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin.css?v=2.0" />
 </head>
 <body>
 
@@ -240,6 +240,11 @@
             </div>
             <img class="img-preview" id="imgPreview" alt="Full Drape Preview" />
             <p class="img-preview-hint" id="imgPreviewHint" style="display:none;">⚠️ Image could not be loaded (check filename or URL)</p>
+            <div class="angle-mini-actions">
+              <button type="button" class="btn-angle-mini" onclick="swapSareeAngles(1, 2)" title="Swap Angle 1 and Angle 2">⇄ Swap 2</button>
+              <button type="button" class="btn-angle-mini" onclick="openAngleImageEditor(1)" title="Crop to 3:4 portrait or rotate">✂️ Crop / Rotate</button>
+              <button type="button" class="btn-angle-mini danger" onclick="clearSareeAngle(1)" title="Remove Angle 1 photo">✕ Clear</button>
+            </div>
           </div>
 
           <!-- Angle 2: Grand Pallu & Zari -->
@@ -260,6 +265,11 @@
             </div>
             <img class="img-preview" id="imgPreview2" alt="Grand Pallu Preview" />
             <p class="img-preview-hint" id="imgPreviewHint2" style="display:none;">⚠️ Image could not be loaded (check filename or URL)</p>
+            <div class="angle-mini-actions">
+              <button type="button" class="btn-angle-mini primary" onclick="swapSareeAngles(2, 1)" title="Set as main homepage cover (Angle 1)">★ Main</button>
+              <button type="button" class="btn-angle-mini" onclick="openAngleImageEditor(2)" title="Crop to 3:4 portrait or rotate">✂️ Crop / Rotate</button>
+              <button type="button" class="btn-angle-mini danger" onclick="clearSareeAngle(2)" title="Remove Angle 2 photo">✕ Clear</button>
+            </div>
           </div>
 
           <!-- Angle 3: Border & Weave Texture -->
@@ -280,6 +290,11 @@
             </div>
             <img class="img-preview" id="imgPreview3" alt="Weave Texture Preview" />
             <p class="img-preview-hint" id="imgPreviewHint3" style="display:none;">⚠️ Image could not be loaded (check filename or URL)</p>
+            <div class="angle-mini-actions">
+              <button type="button" class="btn-angle-mini primary" onclick="swapSareeAngles(3, 1)" title="Set as main homepage cover (Angle 1)">★ Main</button>
+              <button type="button" class="btn-angle-mini" onclick="openAngleImageEditor(3)" title="Crop to 3:4 portrait or rotate">✂️ Crop / Rotate</button>
+              <button type="button" class="btn-angle-mini danger" onclick="clearSareeAngle(3)" title="Remove Angle 3 photo">✕ Clear</button>
+            </div>
           </div>
         </div>
 
@@ -317,9 +332,16 @@
         </select>
       </div>
 
-      <div class="modal-field">
-        <label for="saree-tag">Badge / Tag</label>
-        <input type="text" id="saree-tag" placeholder="e.g. Bestseller, New Arrival, Bridal Special" />
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label for="saree-tag">Badge / Tag</label>
+          <input type="text" id="saree-tag" placeholder="e.g. Bestseller, New Arrival, Bridal Special" />
+        </div>
+        <div class="modal-field">
+          <label for="saree-order">Display Order (#)</label>
+          <input type="number" id="saree-order" placeholder="e.g. 1 (1 = Show First)" min="1" />
+          <span class="field-hint">Lower numbers appear first on Featured &amp; Collections. You can also use ↑ / ↓ on cards.</span>
+        </div>
       </div>
 
       <!-- Pricing: Dual Option (Single Price OR Discounted with Strikethrough) -->
@@ -395,6 +417,46 @@
   </div>
 </div>
 
+<!-- ===== 3:4 PORTRAIT CROP & ROTATE STUDIO MODAL ===== -->
+<div class="modal-overlay" id="imageEditorModal">
+  <div class="modal modal-editor">
+    <div class="modal-header">
+      <h3 id="imageEditorTitle">Crop &amp; Rotate Photo (Angle 1)</h3>
+      <button class="modal-close" id="imageEditorClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="editor-subtitle">Drag the photo to frame the drape/pallu inside the <strong>3:4 website portrait frame</strong>, rotate sideways shots, or adjust brightness.</p>
+
+      <div class="crop-canvas-stage">
+        <canvas id="cropEditorCanvas" width="330" height="440"></canvas>
+      </div>
+
+      <div class="editor-controls-box">
+        <div class="editor-btn-row">
+          <button type="button" class="btn-editor-tool" id="cropRotateLeftBtn">↺ Rotate -90°</button>
+          <button type="button" class="btn-editor-tool" id="cropRotateRightBtn">↻ Rotate +90°</button>
+          <button type="button" class="btn-editor-tool" id="cropResetBtn">⟲ Reset Frame</button>
+        </div>
+        <div class="editor-sliders">
+          <label class="slider-row">
+            <span>Zoom <strong id="cropZoomLabel">1.0×</strong></span>
+            <input type="range" id="cropZoomSlider" min="0.6" max="3" step="0.05" value="1" />
+          </label>
+          <label class="slider-row">
+            <span>Brightness <strong id="cropBrightLabel">100%</strong></span>
+            <input type="range" id="cropBrightSlider" min="80" max="135" step="1" value="100" />
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer editor-footer-wrap">
+      <button type="button" class="btn-ghost" id="imageEditorCancel">Cancel</button>
+      <button type="button" class="btn-ghost" id="cropDownloadBtn">⬇ Download JPG</button>
+      <button type="button" class="btn-primary" id="cropUploadGitBtn">📤 Apply &amp; Upload to Git</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== TOAST CONTAINER ===== -->
 <div class="toast-container" id="toastContainer"></div>
 
@@ -405,6 +467,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
 <script src="firebase-config.js"></script>
-<script src="admin.js?v=2.0"></script>
+<script src="admin.js?v=3.1"></script>
 </body>
 </html>
