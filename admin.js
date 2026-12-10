@@ -618,11 +618,23 @@ function setupSareeModal() {
 // ============================================================
 //  DIRECT GITHUB IMAGES/ UPLOADER
 // ============================================================
+function normalizeRepoSlug(raw) {
+  return (raw || 'PrashanthGaligi/gs-sarees')
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+}
+
+function sanitizeGithubToken(raw) {
+  return (raw || '').trim().replace(/^Bearer\s+/i, '').trim();
+}
+
 function getGithubUploadConfig() {
   return {
-    repo: (localStorage.getItem('gs_gh_repo') || 'PrashanthGaligi/gs-sarees').trim(),
+    repo: normalizeRepoSlug(localStorage.getItem('gs_gh_repo') || 'PrashanthGaligi/gs-sarees'),
     branch: (localStorage.getItem('gs_gh_branch') || 'main').trim(),
-    token: (localStorage.getItem('gs_gh_token') || '').trim()
+    token: sanitizeGithubToken(localStorage.getItem('gs_gh_token') || '')
   };
 }
 
@@ -672,9 +684,11 @@ function setupGithubUploadConfig() {
   });
 
   saveBtn?.addEventListener('click', async () => {
-    const repo = repoEl?.value.trim() || 'PrashanthGaligi/gs-sarees';
+    const repo = normalizeRepoSlug(repoEl?.value || 'PrashanthGaligi/gs-sarees');
     const branch = branchEl?.value.trim() || 'main';
-    const token = tokenEl?.value.trim() || '';
+    const token = sanitizeGithubToken(tokenEl?.value || '');
+    if (repoEl) repoEl.value = repo;
+    if (tokenEl) tokenEl.value = token;
 
     if (!token) {
       showToast('Paste your GitHub fine-grained token first.', 'error');
@@ -685,7 +699,7 @@ function setupGithubUploadConfig() {
     saveBtn.textContent = 'Testing…';
 
     try {
-      const ok = await testGithubUploadConnection(repo, token);
+      const ok = await testGithubUploadConnection(repo, token, branch);
       if (!ok.canPush) {
         throw new Error(ok.reason || 'Token lacks write permission on ' + repo);
       }
@@ -694,7 +708,7 @@ function setupGithubUploadConfig() {
       localStorage.setItem('gs_gh_token', token);
       updateGithubStatusBadge();
       if (cfgBox) cfgBox.style.display = 'none';
-      showToast(`Connected! Uploads will commit to ${repo}/images/`, 'success');
+      showToast(`Connected to ${repo} (${branch}). Make sure Contents is Read & write!`, 'success');
     } catch (err) {
       showToast('GitHub check failed: ' + err.message, 'error');
     } finally {
@@ -704,22 +718,32 @@ function setupGithubUploadConfig() {
   });
 }
 
-async function testGithubUploadConnection(repo, token) {
-  const res = await fetch(`https://api.github.com/repos/${repo}`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/vnd.github+json'
-    }
-  });
+async function testGithubUploadConnection(repo, token, branch = 'main') {
+  const cleanRepo = normalizeRepoSlug(repo);
+  const cleanToken = sanitizeGithubToken(token);
+  const headers = {
+    'Authorization': `Bearer ${cleanToken}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+  const res = await fetch(`https://api.github.com/repos/${cleanRepo}`, { headers });
   if (!res.ok) {
+    if (res.status === 401) return { canPush: false, reason: 'HTTP 401 — Token is invalid or expired' };
+    if (res.status === 404) return { canPush: false, reason: `HTTP 404 — Repo "${cleanRepo}" not found or token was not granted access to it` };
     return { canPush: false, reason: `HTTP ${res.status} — verify repo name & token` };
   }
   const data = await res.json();
   const canPush = Boolean(data.permissions && (data.permissions.push || data.permissions.admin));
-  return {
-    canPush,
-    reason: canPush ? '' : 'Token does not have Contents Read & Write permission'
-  };
+  if (!canPush) {
+    return { canPush: false, reason: 'Token does not have Contents Read & Write permission' };
+  }
+  if (branch) {
+    const brRes = await fetch(`https://api.github.com/repos/${cleanRepo}/branches/${encodeURIComponent(branch)}`, { headers });
+    if (!brRes.ok) {
+      return { canPush: false, reason: `Branch "${branch}" not found on ${cleanRepo} (HTTP ${brRes.status})` };
+    }
+  }
+  return { canPush: true, reason: '' };
 }
 
 function buildCleanImageFilename(originalName, sareeName, angleNum) {
@@ -774,23 +798,18 @@ async function uploadImageToGitHub(filename, base64Content) {
     throw new Error('GitHub token not connected');
   }
   const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/images/${encodeURIComponent(filename)}`;
-  const headers = {
+  const authHeaders = {
     'Authorization': `Bearer ${cfg.token}`,
     'Accept': 'application/vnd.github+json',
-    'Content-Type': 'application/json'
+    'X-GitHub-Api-Version': '2022-11-28'
   };
 
-  // Check if file already exists to supply sha on update
-  let sha = null;
-  const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
-  if (checkRes.ok) {
-    const existing = await checkRes.json();
-    sha = existing.sha || null;
-  }
-
-  const putRes = await fetch(apiUrl, {
+  const doPut = (sha = null) => fetch(apiUrl, {
     method: 'PUT',
-    headers,
+    headers: {
+      ...authHeaders,
+      'Content-Type': 'application/json'
+    },
     body: JSON.stringify({
       message: `Upload saree photo: images/${filename}`,
       content: base64Content,
@@ -799,8 +818,28 @@ async function uploadImageToGitHub(filename, base64Content) {
     })
   });
 
+  // Upload directly first (avoids noisy 404 console error for new timestamped filenames)
+  let putRes = await doPut(null);
+
+  // Only look up existing SHA if overwriting an already-existing path (GitHub returns 422)
+  if (putRes.status === 422) {
+    const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers: authHeaders });
+    if (checkRes.ok) {
+      const existing = await checkRes.json();
+      if (existing.sha) {
+        putRes = await doPut(existing.sha);
+      }
+    }
+  }
+
   if (!putRes.ok) {
     const errBody = await putRes.json().catch(() => ({}));
+    if (putRes.status === 403) {
+      throw new Error('HTTP 403 — Token lacks "Contents: Read and write" permission on ' + cfg.repo);
+    }
+    if (putRes.status === 401) {
+      throw new Error('HTTP 401 — GitHub token is invalid or expired');
+    }
     throw new Error(errBody.message || `GitHub HTTP ${putRes.status}`);
   }
   return putRes.json();
