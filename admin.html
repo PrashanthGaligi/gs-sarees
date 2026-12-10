@@ -192,7 +192,7 @@
             <button type="button" class="gh-close-mini" id="closeGithubCfgBtn">Hide</button>
           </div>
           <p class="gh-config-help">
-            Photos upload to your separate media repository and serve everywhere via jsDelivr CDN (no website redeploy needed). Create a
+            Photos upload to your separate media repository and load immediately via GitHub Raw CDN across <code>localhost</code>, <code>develop</code>, and live <code>main</code> (no website redeploy needed). Create a
             <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">GitHub Fine-Grained Token</a>
             with <strong>Repository access → Only <code>gs-sarees-images</code></strong> and
             <strong>Permissions → Contents: Read &amp; write</strong>. Your token stays private inside this browser only.
@@ -212,12 +212,12 @@
           <div class="guide-step">
             <span class="guide-num">1</span>
             <div>
-              <strong>Upload directly from device</strong> using the button on each angle (auto-cropped &amp; pushed to <code>gs-sarees-images</code> via shared jsDelivr CDN).
+              <strong>Upload directly from device</strong> using the button on each angle (auto-cropped &amp; uploaded to <code>gs-sarees-images</code> for instant loading).
             </div>
           </div>
           <div class="guide-step">
             <span class="guide-num">2</span>
-            <div><strong>Or paste an <code>https://...</code> image URL</strong> or type a legacy filename from local <code>images/</code> (e.g. <code>gadwal_saree.jpg</code>).</div>
+            <div><strong>Or paste an image URL</strong> (GitHub links auto-convert!) or type a legacy filename from local <code>images/</code> (e.g. <code>gadwal_saree.jpg</code>).</div>
           </div>
         </div>
 
@@ -467,6 +467,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
 <script src="firebase-config.js"></script>
-<script src="admin.js?v=3.2"></script>
+<script src="admin.js?v=3.3"></script>
 </body>
 </html>

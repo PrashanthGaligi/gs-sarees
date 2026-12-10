@@ -227,8 +227,9 @@ function renderEmptySarees() {
 }
 
 function sareeCard(s, idx = 0, total = 1) {
-  const imgContent = s.imageUrl
-    ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+  const safeImgUrl = normalizeGithubMediaUrl(s.imageUrl);
+  const imgContent = safeImgUrl
+    ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
     : `<div class="no-img">🧣</div>`;
 
   let priceHtml = '';
@@ -442,18 +443,35 @@ async function openEditSaree(id) {
   openModal('sareeModal');
 }
 
-function resolveAdminImagePath(val) {
+function normalizeGithubMediaUrl(val) {
   const trimmed = (val || '').trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:') || trimmed.startsWith('/') || trimmed.startsWith('images/')) {
-    return trimmed;
+  if (!trimmed) return '';
+  // Convert pasted GitHub web page URLs (/blob/... or /raw/...) into direct raw image URLs
+  const ghPageMatch = trimmed.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (ghPageMatch) {
+    return `https://raw.githubusercontent.com/${ghPageMatch[1]}/${ghPageMatch[2]}/${ghPageMatch[3]}/${ghPageMatch[4]}`;
   }
-  return 'images/' + trimmed;
+  // Convert jsDelivr @branch URLs (which can suffer up to 12h @main tree cache lag) to instant raw.githubusercontent.com
+  const jsdMatch = trimmed.match(/^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (jsdMatch) {
+    return `https://raw.githubusercontent.com/${jsdMatch[1]}/${jsdMatch[2]}/${jsdMatch[3]}/${jsdMatch[4]}`;
+  }
+  return trimmed;
+}
+
+function resolveAdminImagePath(val) {
+  const normalized = normalizeGithubMediaUrl(val);
+  if (!normalized) return null;
+  if (/^https?:\/\//i.test(normalized) || normalized.startsWith('data:') || normalized.startsWith('/') || normalized.startsWith('images/')) {
+    return normalized;
+  }
+  return 'images/' + normalized;
 }
 
 function formatImageInputValue(src) {
   if (!src) return '';
-  return src.startsWith('images/') ? src.replace(/^images\//, '') : src;
+  const normalized = normalizeGithubMediaUrl(src);
+  return normalized.startsWith('images/') ? normalized.replace(/^images\//, '') : normalized;
 }
 
 function updateAnglePreview(inputId, previewId, hintId) {
@@ -462,10 +480,15 @@ function updateAnglePreview(inputId, previewId, hintId) {
   const hint = document.getElementById(hintId);
   if (!input || !preview || !hint) return;
 
+  const rawVal = input.value.trim();
+  const normalized = normalizeGithubMediaUrl(rawVal);
+  if (normalized && normalized !== rawVal) {
+    input.value = normalized;
+  }
   const filename = input.value.trim();
   const prefixEl = input.parentElement?.querySelector('.filename-prefix');
   if (prefixEl) {
-    prefixEl.textContent = /^https?:\/\//i.test(filename) ? 'CDN' : 'images/';
+    prefixEl.textContent = /^https?:\/\//i.test(filename) ? 'URL' : 'images/';
   }
   input.title = filename;
 
@@ -660,7 +683,7 @@ function getGithubUploadConfig() {
 function buildGithubMediaCdnUrl(cfg, filename) {
   const repo = normalizeRepoSlug(cfg?.repo);
   const branch = (cfg?.branch || 'main').trim() || 'main';
-  return `https://cdn.jsdelivr.net/gh/${repo}@${encodeURIComponent(branch)}/images/${encodeURIComponent(filename)}`;
+  return `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/images/${encodeURIComponent(filename)}`;
 }
 
 function updateGithubStatusBadge() {
@@ -1052,7 +1075,7 @@ function setupImageEditorModal() {
       if (nameEl) {
         nameEl.value = cdnUrl;
         const prefixEl = nameEl.parentElement?.querySelector('.filename-prefix');
-        if (prefixEl) prefixEl.textContent = 'CDN';
+        if (prefixEl) prefixEl.textContent = 'URL';
         nameEl.title = cdnUrl;
       }
       if (prevEl) {
@@ -1061,9 +1084,9 @@ function setupImageEditorModal() {
       }
       if (hintEl) hintEl.style.display = 'none';
       if (statusEl) {
-        statusEl.textContent = `✓ Uploaded to ${cfg.repo} (shared CDN URL ready)`;
+        statusEl.textContent = `✓ Uploaded to ${cfg.repo} & live immediately!`;
       }
-      showToast(`Uploaded ${cleanName} to shared media CDN!`, 'success');
+      showToast(`Uploaded ${cleanName} to shared media repo!`, 'success');
       closeModal('imageEditorModal');
     } catch (err) {
       console.error('Crop upload error:', err);
