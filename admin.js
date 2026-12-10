@@ -463,6 +463,12 @@ function updateAnglePreview(inputId, previewId, hintId) {
   if (!input || !preview || !hint) return;
 
   const filename = input.value.trim();
+  const prefixEl = input.parentElement?.querySelector('.filename-prefix');
+  if (prefixEl) {
+    prefixEl.textContent = /^https?:\/\//i.test(filename) ? 'CDN' : 'images/';
+  }
+  input.title = filename;
+
   const src = resolveAdminImagePath(filename);
   if (src) {
     preview.src = src;
@@ -557,7 +563,12 @@ function setupSareeModal() {
     // Reset all 3 image inputs
     ['sareeImageFilename', 'sareeImageFilename2', 'sareeImageFilename3'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.value = '';
+      if (el) {
+        el.value = '';
+        el.title = '';
+        const prefixEl = el.parentElement?.querySelector('.filename-prefix');
+        if (prefixEl) prefixEl.textContent = 'images/';
+      }
     });
     ['imgPreview', 'imgPreview2', 'imgPreview3'].forEach(id => {
       const el = document.getElementById(id);
@@ -616,10 +627,12 @@ function setupSareeModal() {
 }
 
 // ============================================================
-//  DIRECT GITHUB IMAGES/ UPLOADER
+//  DIRECT GITHUB MEDIA REPO UPLOADER (SHARED ACROSS BRANCHES)
 // ============================================================
+const DEFAULT_MEDIA_REPO = 'PrashanthGaligi/gs-sarees-images';
+
 function normalizeRepoSlug(raw) {
-  return (raw || 'PrashanthGaligi/gs-sarees')
+  return (raw || DEFAULT_MEDIA_REPO)
     .trim()
     .replace(/^https?:\/\/github\.com\//i, '')
     .replace(/\.git$/i, '')
@@ -631,11 +644,23 @@ function sanitizeGithubToken(raw) {
 }
 
 function getGithubUploadConfig() {
+  let storedRepo = localStorage.getItem('gs_gh_repo');
+  // Migrate earlier website-repo default to the dedicated shared media repository
+  if (storedRepo === 'PrashanthGaligi/gs-sarees') {
+    storedRepo = DEFAULT_MEDIA_REPO;
+    localStorage.setItem('gs_gh_repo', DEFAULT_MEDIA_REPO);
+  }
   return {
-    repo: normalizeRepoSlug(localStorage.getItem('gs_gh_repo') || 'PrashanthGaligi/gs-sarees'),
+    repo: normalizeRepoSlug(storedRepo || DEFAULT_MEDIA_REPO),
     branch: (localStorage.getItem('gs_gh_branch') || 'main').trim(),
     token: sanitizeGithubToken(localStorage.getItem('gs_gh_token') || '')
   };
+}
+
+function buildGithubMediaCdnUrl(cfg, filename) {
+  const repo = normalizeRepoSlug(cfg?.repo);
+  const branch = (cfg?.branch || 'main').trim() || 'main';
+  return `https://cdn.jsdelivr.net/gh/${repo}@${encodeURIComponent(branch)}/images/${encodeURIComponent(filename)}`;
 }
 
 function updateGithubStatusBadge() {
@@ -684,7 +709,7 @@ function setupGithubUploadConfig() {
   });
 
   saveBtn?.addEventListener('click', async () => {
-    const repo = normalizeRepoSlug(repoEl?.value || 'PrashanthGaligi/gs-sarees');
+    const repo = normalizeRepoSlug(repoEl?.value || DEFAULT_MEDIA_REPO);
     const branch = branchEl?.value.trim() || 'main';
     const token = sanitizeGithubToken(tokenEl?.value || '');
     if (repoEl) repoEl.value = repo;
@@ -708,7 +733,7 @@ function setupGithubUploadConfig() {
       localStorage.setItem('gs_gh_token', token);
       updateGithubStatusBadge();
       if (cfgBox) cfgBox.style.display = 'none';
-      showToast(`Connected to ${repo} (${branch}). Make sure Contents is Read & write!`, 'success');
+      showToast(`Connected to ${repo} (${branch}). Shared CDN uploads ready!`, 'success');
     } catch (err) {
       showToast('GitHub check failed: ' + err.message, 'error');
     } finally {
@@ -747,8 +772,10 @@ async function testGithubUploadConnection(repo, token, branch = 'main') {
 }
 
 function buildCleanImageFilename(originalName, sareeName, angleNum) {
-  const baseSource = (sareeName || originalName || 'saree')
+  const leafName = (originalName || '').split('/').pop().split('?')[0];
+  const baseSource = (sareeName || leafName || 'saree')
     .replace(/\.[^.]+$/, '')
+    .replace(/-a\d+-\d{6}$/i, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -842,7 +869,11 @@ async function uploadImageToGitHub(filename, base64Content) {
     }
     throw new Error(errBody.message || `GitHub HTTP ${putRes.status}`);
   }
-  return putRes.json();
+  const apiData = await putRes.json();
+  return {
+    apiData,
+    cdnUrl: buildGithubMediaCdnUrl(cfg, filename)
+  };
 }
 
 function getAngleDOMIds(num) {
@@ -886,7 +917,12 @@ function clearSareeAngle(angleNum) {
   const hint = document.getElementById(d.hintId);
   const status = document.getElementById(d.statusId);
 
-  if (input) input.value = '';
+  if (input) {
+    input.value = '';
+    input.title = '';
+    const prefixEl = input.parentElement?.querySelector('.filename-prefix');
+    if (prefixEl) prefixEl.textContent = 'images/';
+  }
   if (preview) { preview.src = ''; preview.style.display = 'none'; }
   if (hint) hint.style.display = 'none';
   if (status) { status.textContent = ''; status.classList.remove('error'); }
@@ -987,7 +1023,7 @@ function setupImageEditorModal() {
       closeModal('imageEditorModal');
       const cfgBox = document.getElementById('githubUploadConfigBox');
       if (cfgBox) cfgBox.style.display = 'block';
-      showToast('Connect your GitHub token once above to upload directly to images/.', 'info');
+      showToast('Connect your gs-sarees-images GitHub token once above to upload photos.', 'info');
       return;
     }
 
@@ -1008,21 +1044,26 @@ function setupImageEditorModal() {
 
       if (statusEl) {
         statusEl.classList.remove('error');
-        statusEl.textContent = `Uploading (${sizeKB} KB) to GitHub…`;
+        statusEl.textContent = `Uploading (${sizeKB} KB) to ${cfg.repo}…`;
       }
 
-      await uploadImageToGitHub(cleanName, base64);
+      const { cdnUrl } = await uploadImageToGitHub(cleanName, base64);
 
-      if (nameEl) nameEl.value = cleanName;
+      if (nameEl) {
+        nameEl.value = cdnUrl;
+        const prefixEl = nameEl.parentElement?.querySelector('.filename-prefix');
+        if (prefixEl) prefixEl.textContent = 'CDN';
+        nameEl.title = cdnUrl;
+      }
       if (prevEl) {
         prevEl.src = dataUrl;
         prevEl.style.display = 'block';
       }
       if (hintEl) hintEl.style.display = 'none';
       if (statusEl) {
-        statusEl.textContent = `✓ Committed: images/${cleanName} (~30s to go live)`;
+        statusEl.textContent = `✓ Uploaded to ${cfg.repo} (shared CDN URL ready)`;
       }
-      showToast(`Uploaded edited photo to images/${cleanName}!`, 'success');
+      showToast(`Uploaded ${cleanName} to shared media CDN!`, 'success');
       closeModal('imageEditorModal');
     } catch (err) {
       console.error('Crop upload error:', err);
