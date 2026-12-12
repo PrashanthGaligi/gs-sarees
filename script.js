@@ -366,6 +366,20 @@ function enquireSareeInstagram(title) {
 window._currentLightboxImages = [];
 window._currentLightboxIndex = 0;
 
+function normalizeStorefrontImageUrl(val) {
+  const trimmed = (val || '').trim();
+  if (!trimmed) return '';
+  const ghPageMatch = trimmed.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (ghPageMatch) {
+    return `https://raw.githubusercontent.com/${ghPageMatch[1]}/${ghPageMatch[2]}/${ghPageMatch[3]}/${ghPageMatch[4]}`;
+  }
+  const jsdMatch = trimmed.match(/^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (jsdMatch) {
+    return `https://raw.githubusercontent.com/${jsdMatch[1]}/${jsdMatch[2]}/${jsdMatch[3]}/${jsdMatch[4]}`;
+  }
+  return trimmed;
+}
+
 function getSareeImages(saree) {
   if (!saree) {
     return [
@@ -383,14 +397,14 @@ function getSareeImages(saree) {
         if (typeof item === 'string') {
           if (!item.trim()) return null;
           return {
-            src: item.trim(),
+            src: normalizeStorefrontImageUrl(item),
             label: defaultLabels[idx] || `Angle ${idx + 1}`,
             tag: defaultTags[idx] || `VIEW ${idx + 1}`
           };
         }
         if (item && item.src && String(item.src).trim()) {
           return {
-            src: String(item.src).trim(),
+            src: normalizeStorefrontImageUrl(String(item.src)),
             label: item.label || defaultLabels[idx] || `Angle ${idx + 1}`,
             tag: item.tag || defaultTags[idx] || `VIEW ${idx + 1}`
           };
@@ -410,7 +424,7 @@ function getSareeImages(saree) {
     }
   }
 
-  const main = saree.imageUrl || 'images/hero_banner.jpg';
+  const main = normalizeStorefrontImageUrl(saree.imageUrl) || 'images/hero_banner.jpg';
   const name = (saree.name || '').toLowerCase();
 
   if (main.includes('gadwal_saree') || name.includes('crimson')) {
@@ -794,7 +808,7 @@ function addToBag(item) {
       name: item.name,
       price: (item.price !== undefined && item.price !== null && item.price !== '') ? Number(item.price) : 0,
       originalPrice: (item.originalPrice !== undefined && item.originalPrice !== null && item.originalPrice !== '') ? Number(item.originalPrice) : null,
-      imageUrl: item.imageUrl || 'images/hero_banner.jpg',
+      imageUrl: normalizeStorefrontImageUrl(item.imageUrl) || 'images/hero_banner.jpg',
       craft: item.craft || 'Pure Handloom Silk',
       quantity: 1
     });
@@ -915,7 +929,7 @@ function renderBag() {
 
     return `
       <div class="bag-item-card" data-id="${item.id}">
-        <img src="${item.imageUrl}" alt="${item.name}" class="bag-item-thumb" />
+        <img src="${normalizeStorefrontImageUrl(item.imageUrl) || 'images/hero_banner.jpg'}" alt="${item.name}" class="bag-item-thumb" />
         <div class="bag-item-details">
           <div>
             <h4 class="bag-item-title">${item.name}</h4>
@@ -1199,8 +1213,9 @@ function loadFeaturedSarees(db) {
         window._sareeCatalogMap[sareeId] = s;
 
         const badge = s.tag || 'Master Weave';
-        const img = s.imageUrl
-          ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+        const safeImgUrl = normalizeStorefrontImageUrl(s.imageUrl);
+        const img = safeImgUrl
+          ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
           : `<div style="width:100%;height:100%;background:linear-gradient(135deg,#4A0E17,#C5A05933);display:flex;align-items:center;justify-content:center;font-size:3rem;">🧣</div>`;
 
         const sPrice = (s.price !== undefined && s.price !== null && s.price !== '') ? Number(s.price) : null;
@@ -1317,8 +1332,9 @@ function loadCollectionSarees(db) {
 
       grid.innerHTML = sarees.map((s) => {
         const sareeId = s.id;
-        const img = s.imageUrl
-          ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+        const safeImgUrl = normalizeStorefrontImageUrl(s.imageUrl);
+        const img = safeImgUrl
+          ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
           : `<div class="placeholder-img" style="background:#F5EFE6;display:flex;align-items:center;justify-content:center;height:100%;color:#6E1222;font-size:2rem;"><i class="fa-solid fa-ribbon"></i></div>`;
 
         const sPrice = (s.price !== undefined && s.price !== null && s.price !== '') ? Number(s.price) : null;

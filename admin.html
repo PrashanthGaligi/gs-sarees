@@ -188,17 +188,17 @@
         <!-- Direct GitHub Upload Setup (Saved Locally on Your Browser Only) -->
         <div class="gh-config-box" id="githubUploadConfigBox" style="display:none;">
           <div class="gh-config-header">
-            <strong>Direct Upload to GitHub <code>images/</code> Folder</strong>
+            <strong>Direct Upload to Shared Media Repo (<code>gs-sarees-images</code>)</strong>
             <button type="button" class="gh-close-mini" id="closeGithubCfgBtn">Hide</button>
           </div>
           <p class="gh-config-help">
-            To upload photos directly from your phone or laptop into Git, create a
+            Photos upload to your separate media repository and load immediately via GitHub Raw CDN across <code>localhost</code>, <code>develop</code>, and live <code>main</code> (no website redeploy needed). Create a
             <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">GitHub Fine-Grained Token</a>
-            with <strong>Repository access → Only <code>gs-sarees</code></strong> and
+            with <strong>Repository access → Only <code>gs-sarees-images</code></strong> and
             <strong>Permissions → Contents: Read &amp; write</strong>. Your token stays private inside this browser only.
           </p>
           <div class="gh-config-grid">
-            <input type="text" id="ghRepoInput" placeholder="PrashanthGaligi/gs-sarees" value="PrashanthGaligi/gs-sarees" />
+            <input type="text" id="ghRepoInput" placeholder="PrashanthGaligi/gs-sarees-images" value="PrashanthGaligi/gs-sarees-images" />
             <input type="text" id="ghBranchInput" placeholder="main" value="main" />
             <input type="password" id="ghTokenInput" placeholder="Paste github_pat_... token" autocomplete="off" />
           </div>
@@ -212,12 +212,12 @@
           <div class="guide-step">
             <span class="guide-num">1</span>
             <div>
-              <strong>Upload directly from device</strong> using the button on each angle (auto-compressed &amp; committed to Git <code>images/</code>).
+              <strong>Upload directly from device</strong> using the button on each angle (auto-cropped &amp; uploaded to <code>gs-sarees-images</code> for instant loading).
             </div>
           </div>
           <div class="guide-step">
             <span class="guide-num">2</span>
-            <div><strong>Or type a filename</strong> from <code>images/</code> (e.g. <code>gadwal_saree.jpg</code>) or paste an <code>https://...</code> image link.</div>
+            <div><strong>Or paste an image URL</strong> (GitHub links auto-convert!) or type a legacy filename from local <code>images/</code> (e.g. <code>gadwal_saree.jpg</code>).</div>
           </div>
         </div>
 
@@ -230,7 +230,7 @@
             </div>
             <p class="angle-desc">Main full saree drape photo</p>
             <label class="angle-upload-btn" for="sareeFileUpload1">
-              📤 Upload to Git <code>images/</code>
+              📤 Upload to Media Repo
               <input type="file" id="sareeFileUpload1" accept="image/*" hidden />
             </label>
             <div class="upload-status-text" id="uploadStatus1"></div>
@@ -255,7 +255,7 @@
             </div>
             <p class="angle-desc">Pallu motifs &amp; contrast border</p>
             <label class="angle-upload-btn" for="sareeFileUpload2">
-              📤 Upload to Git <code>images/</code>
+              📤 Upload to Media Repo
               <input type="file" id="sareeFileUpload2" accept="image/*" hidden />
             </label>
             <div class="upload-status-text" id="uploadStatus2"></div>
@@ -280,7 +280,7 @@
             </div>
             <p class="angle-desc">Microscopic pit-loom detail</p>
             <label class="angle-upload-btn" for="sareeFileUpload3">
-              📤 Upload to Git <code>images/</code>
+              📤 Upload to Media Repo
               <input type="file" id="sareeFileUpload3" accept="image/*" hidden />
             </label>
             <div class="upload-status-text" id="uploadStatus3"></div>
@@ -467,6 +467,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
 <script src="firebase-config.js"></script>
-<script src="admin.js?v=3.1"></script>
+<script src="admin.js?v=3.3"></script>
 </body>
 </html>
