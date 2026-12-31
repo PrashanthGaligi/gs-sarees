@@ -427,12 +427,22 @@ h1, h2, h3, h4, h5, h6,
 .logo-medallion {
   width: 44px;
   height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(197, 160, 89, 0.72);
+  background: #4A0E17;
   flex-shrink: 0;
   transition: transform 0.3s ease;
-  filter: drop-shadow(0 2px 8px rgba(212, 175, 55, 0.4));
+  box-shadow: 0 2px 10px rgba(74, 14, 23, 0.22);
+}
+.logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .nav-logo:hover .logo-medallion {
-  transform: rotate(5deg) scale(1.05);
+  transform: scale(1.05);
 }
 
 .logo-text-group {
@@ -639,7 +649,21 @@ h1, h2, h3, h4, h5, h6,
   border-bottom: 1px solid rgba(184, 134, 45, 0.22);
   background: #FFFFFF;
 }
-.drawer-brand { display: flex; flex-direction: column; }
+.drawer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.drawer-brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1.5px solid rgba(197, 160, 89, 0.72);
+  flex-shrink: 0;
+}
+.drawer-brand { display: flex; flex-direction: column; min-width: 0; }
 .drawer-title {
   font-family: var(--font-regal);
   font-size: 0.95rem;
@@ -2317,6 +2341,21 @@ h1, h2, h3, h4, h5, h6,
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.footer-logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+.footer-brand-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid rgba(212, 168, 83, 0.65);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+}
 .footer-logo {
   font-family: var(--font-regal);
   font-size: 1.2rem;
@@ -2330,7 +2369,6 @@ h1, h2, h3, h4, h5, h6,
   letter-spacing: 0.18em;
   color: rgba(250, 246, 240, 0.65);
   display: block;
-  margin-bottom: 0.8rem;
 }
 .footer-bio {
   font-size: 0.82rem;
@@ -3164,7 +3202,7 @@ h1, h2, h3, h4, h5, h6,
   }
 
   /* Compact mobile header brand so tagline & buttons fit cleanly inside 360px-390px */
-  .logo-medallion { width: 34px; height: 34px; }
+  .logo-medallion { width: 34px; height: 34px; border-radius: 8px; }
   .nav-logo { gap: 0.45rem; min-width: 0; flex: 1; }
   .logo-text-group { min-width: 0; overflow: hidden; }
   .logo-title { font-size: 0.92rem; letter-spacing: 0.05em; }
