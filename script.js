@@ -1251,16 +1251,6 @@ function loadFeaturedSarees(db) {
               ${img}
               <div class="card-tag-pill">${badge}</div>
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="featured-overlay">
-                <div class="overlay-actions">
-                  <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="action-btn-wa">
-                    <i class="fa-brands fa-whatsapp"></i> ⚡ BUY NOW
-                  </button>
-                  <button onclick="event.stopPropagation(); addToBag(window._sareeCatalogMap['${sareeId}'])" class="action-btn-ig" id="overlay-bag-btn-${sareeId}">
-                    <i class="fa-solid fa-bag-shopping"></i> ADD TO BAG
-                  </button>
-                </div>
-              </div>
             </div>
             <div class="featured-info">
               <span class="saree-craft-type">${s.collection ? s.collection.toUpperCase() + ' HANDLOOM' : 'PURE HANDLOOM'}</span>
@@ -1359,11 +1349,6 @@ function loadCollectionSarees(db) {
             <div class="col-img-wrap" onclick="openSareeModal(window._sareeCatalogMap['${sareeId}'])">
               ${img}
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="col-overlay">
-                <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="col-enquire-btn">
-                  <i class="fa-brands fa-whatsapp"></i> ⚡ BUY NOW
-                </button>
-              </div>
             </div>
             <div class="col-info">
               <h4>${s.name}</h4>
