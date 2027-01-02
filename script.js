@@ -366,6 +366,112 @@ function enquireSareeInstagram(title) {
 window._currentLightboxImages = [];
 window._currentLightboxIndex = 0;
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInlineMarkdown(escapedText) {
+  return String(escapedText || '')
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<u>$1</u>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/==(.+?)==/g, '<mark class="md-highlight">$1</mark>')
+    .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(>])\*([^\s*\n][^*\n]*?[^\s*\n]|[^\s*\n])\*(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(>])_([^\s_\n][^_\n]*?[^\s_\n]|[^\s_\n])_(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>');
+}
+
+function renderInlineDescriptionMarkdown(raw) {
+  const flat = String(raw || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map(l => l.trim().replace(/^#{1,3}\s+/, '').replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, ''))
+    .filter(Boolean)
+    .join(' · ');
+  return formatInlineMarkdown(escapeHtml(flat));
+}
+
+function renderDescriptionMarkdown(raw) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let para = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push(`<p>${para.map(l => formatInlineMarkdown(escapeHtml(l))).join('<br />')}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    const tag = listType || 'ul';
+    out.push(`<${tag}>${listItems.map(item => `<li>${formatInlineMarkdown(escapeHtml(item))}</li>`).join('')}</${tag}>`);
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushPara();
+      flushList();
+      return;
+    }
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushPara();
+      flushList();
+      out.push(`<p class="md-heading"><strong>${formatInlineMarkdown(escapeHtml(headingMatch[1]))}</strong></p>`);
+      return;
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType && listType !== 'ul') flushList();
+      listType = 'ul';
+      listItems.push(ulMatch[1]);
+      return;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType && listType !== 'ol') flushList();
+      listType = 'ol';
+      listItems.push(olMatch[1]);
+      return;
+    }
+    flushList();
+    para.push(trimmed);
+  });
+
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+window.renderDescriptionMarkdown = renderDescriptionMarkdown;
+
+function normalizeStorefrontImageUrl(val) {
+  const trimmed = (val || '').trim();
+  if (!trimmed) return '';
+  const ghPageMatch = trimmed.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (ghPageMatch) {
+    return `https://raw.githubusercontent.com/${ghPageMatch[1]}/${ghPageMatch[2]}/${ghPageMatch[3]}/${ghPageMatch[4]}`;
+  }
+  const jsdMatch = trimmed.match(/^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (jsdMatch) {
+    return `https://raw.githubusercontent.com/${jsdMatch[1]}/${jsdMatch[2]}/${jsdMatch[3]}/${jsdMatch[4]}`;
+  }
+  return trimmed;
+}
+
 function getSareeImages(saree) {
   if (!saree) {
     return [
@@ -383,14 +489,14 @@ function getSareeImages(saree) {
         if (typeof item === 'string') {
           if (!item.trim()) return null;
           return {
-            src: item.trim(),
+            src: normalizeStorefrontImageUrl(item),
             label: defaultLabels[idx] || `Angle ${idx + 1}`,
             tag: defaultTags[idx] || `VIEW ${idx + 1}`
           };
         }
         if (item && item.src && String(item.src).trim()) {
           return {
-            src: String(item.src).trim(),
+            src: normalizeStorefrontImageUrl(String(item.src)),
             label: item.label || defaultLabels[idx] || `Angle ${idx + 1}`,
             tag: item.tag || defaultTags[idx] || `VIEW ${idx + 1}`
           };
@@ -410,7 +516,7 @@ function getSareeImages(saree) {
     }
   }
 
-  const main = saree.imageUrl || 'images/hero_banner.jpg';
+  const main = normalizeStorefrontImageUrl(saree.imageUrl) || 'images/hero_banner.jpg';
   const name = (saree.name || '').toLowerCase();
 
   if (main.includes('gadwal_saree') || name.includes('crimson')) {
@@ -647,7 +753,9 @@ function openSareeModal(data) {
   }
 
   if (descEl) {
-    descEl.textContent = data.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms by our Padmashalli master weavers with certified silk threads and tested zari.';
+    descEl.innerHTML = renderDescriptionMarkdown(
+      data.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms by our Padmashalli master weavers with certified silk threads and tested zari.'
+    );
   }
 
   if (checkoutBtn) {
@@ -794,7 +902,7 @@ function addToBag(item) {
       name: item.name,
       price: (item.price !== undefined && item.price !== null && item.price !== '') ? Number(item.price) : 0,
       originalPrice: (item.originalPrice !== undefined && item.originalPrice !== null && item.originalPrice !== '') ? Number(item.originalPrice) : null,
-      imageUrl: item.imageUrl || 'images/hero_banner.jpg',
+      imageUrl: normalizeStorefrontImageUrl(item.imageUrl) || 'images/hero_banner.jpg',
       craft: item.craft || 'Pure Handloom Silk',
       quantity: 1
     });
@@ -915,7 +1023,7 @@ function renderBag() {
 
     return `
       <div class="bag-item-card" data-id="${item.id}">
-        <img src="${item.imageUrl}" alt="${item.name}" class="bag-item-thumb" />
+        <img src="${normalizeStorefrontImageUrl(item.imageUrl) || 'images/hero_banner.jpg'}" alt="${item.name}" class="bag-item-thumb" />
         <div class="bag-item-details">
           <div>
             <h4 class="bag-item-title">${item.name}</h4>
@@ -1199,8 +1307,9 @@ function loadFeaturedSarees(db) {
         window._sareeCatalogMap[sareeId] = s;
 
         const badge = s.tag || 'Master Weave';
-        const img = s.imageUrl
-          ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+        const safeImgUrl = normalizeStorefrontImageUrl(s.imageUrl);
+        const img = safeImgUrl
+          ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
           : `<div style="width:100%;height:100%;background:linear-gradient(135deg,#4A0E17,#C5A05933);display:flex;align-items:center;justify-content:center;font-size:3rem;">🧣</div>`;
 
         const sPrice = (s.price !== undefined && s.price !== null && s.price !== '') ? Number(s.price) : null;
@@ -1236,21 +1345,11 @@ function loadFeaturedSarees(db) {
               ${img}
               <div class="card-tag-pill">${badge}</div>
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="featured-overlay">
-                <div class="overlay-actions">
-                  <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="action-btn-wa">
-                    <i class="fa-brands fa-whatsapp"></i> ⚡ BUY NOW
-                  </button>
-                  <button onclick="event.stopPropagation(); addToBag(window._sareeCatalogMap['${sareeId}'])" class="action-btn-ig" id="overlay-bag-btn-${sareeId}">
-                    <i class="fa-solid fa-bag-shopping"></i> ADD TO BAG
-                  </button>
-                </div>
-              </div>
             </div>
             <div class="featured-info">
               <span class="saree-craft-type">${s.collection ? s.collection.toUpperCase() + ' HANDLOOM' : 'PURE HANDLOOM'}</span>
               <h3>${s.name}</h3>
-              <p>${s.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms.'}</p>
+              <p>${renderInlineDescriptionMarkdown(s.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms.')}</p>
               <div class="price-row">
                 ${priceHtml}
               </div>
@@ -1317,8 +1416,9 @@ function loadCollectionSarees(db) {
 
       grid.innerHTML = sarees.map((s) => {
         const sareeId = s.id;
-        const img = s.imageUrl
-          ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+        const safeImgUrl = normalizeStorefrontImageUrl(s.imageUrl);
+        const img = safeImgUrl
+          ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
           : `<div class="placeholder-img" style="background:#F5EFE6;display:flex;align-items:center;justify-content:center;height:100%;color:#6E1222;font-size:2rem;"><i class="fa-solid fa-ribbon"></i></div>`;
 
         const sPrice = (s.price !== undefined && s.price !== null && s.price !== '') ? Number(s.price) : null;
@@ -1343,15 +1443,10 @@ function loadCollectionSarees(db) {
             <div class="col-img-wrap" onclick="openSareeModal(window._sareeCatalogMap['${sareeId}'])">
               ${img}
               <div class="multi-photo-tag"><i class="fa-solid fa-camera"></i> 3 PHOTOS</div>
-              <div class="col-overlay">
-                <button onclick="event.stopPropagation(); checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="col-enquire-btn">
-                  <i class="fa-brands fa-whatsapp"></i> ⚡ BUY NOW
-                </button>
-              </div>
             </div>
             <div class="col-info">
               <h4>${s.name}</h4>
-              <span class="col-tag">${s.description || s.tag || 'Pure Handloom Silk'}</span>
+              <span class="col-tag">${renderInlineDescriptionMarkdown(s.description || s.tag || 'Pure Handloom Silk')}</span>
               ${colPriceHtml}
               <div class="col-actions-row">
                 <button onclick="checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="btn-col-buy">

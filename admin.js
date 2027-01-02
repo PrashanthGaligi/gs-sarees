@@ -227,8 +227,9 @@ function renderEmptySarees() {
 }
 
 function sareeCard(s, idx = 0, total = 1) {
-  const imgContent = s.imageUrl
-    ? `<img src="${s.imageUrl}" alt="${s.name}" loading="lazy" />`
+  const safeImgUrl = normalizeGithubMediaUrl(s.imageUrl);
+  const imgContent = safeImgUrl
+    ? `<img src="${safeImgUrl}" alt="${s.name}" loading="lazy" />`
     : `<div class="no-img">🧣</div>`;
 
   let priceHtml = '';
@@ -406,6 +407,7 @@ async function openEditSaree(id) {
   document.getElementById('sareeModalTitle').textContent  = 'Edit Saree';
   document.getElementById('saree-name').value             = s.name || '';
   document.getElementById('saree-desc').value             = s.description || '';
+  updateAdminDescPreview();
   document.getElementById('saree-collection').value       = s.collection || '';
   document.getElementById('saree-tag').value              = s.tag || '';
   const orderEl = document.getElementById('saree-order');
@@ -442,18 +444,35 @@ async function openEditSaree(id) {
   openModal('sareeModal');
 }
 
-function resolveAdminImagePath(val) {
+function normalizeGithubMediaUrl(val) {
   const trimmed = (val || '').trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:') || trimmed.startsWith('/') || trimmed.startsWith('images/')) {
-    return trimmed;
+  if (!trimmed) return '';
+  // Convert pasted GitHub web page URLs (/blob/... or /raw/...) into direct raw image URLs
+  const ghPageMatch = trimmed.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (ghPageMatch) {
+    return `https://raw.githubusercontent.com/${ghPageMatch[1]}/${ghPageMatch[2]}/${ghPageMatch[3]}/${ghPageMatch[4]}`;
   }
-  return 'images/' + trimmed;
+  // Convert jsDelivr @branch URLs (which can suffer up to 12h @main tree cache lag) to instant raw.githubusercontent.com
+  const jsdMatch = trimmed.match(/^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/([^?#]+)(?:[?#].*)?$/i);
+  if (jsdMatch) {
+    return `https://raw.githubusercontent.com/${jsdMatch[1]}/${jsdMatch[2]}/${jsdMatch[3]}/${jsdMatch[4]}`;
+  }
+  return trimmed;
+}
+
+function resolveAdminImagePath(val) {
+  const normalized = normalizeGithubMediaUrl(val);
+  if (!normalized) return null;
+  if (/^https?:\/\//i.test(normalized) || normalized.startsWith('data:') || normalized.startsWith('/') || normalized.startsWith('images/')) {
+    return normalized;
+  }
+  return 'images/' + normalized;
 }
 
 function formatImageInputValue(src) {
   if (!src) return '';
-  return src.startsWith('images/') ? src.replace(/^images\//, '') : src;
+  const normalized = normalizeGithubMediaUrl(src);
+  return normalized.startsWith('images/') ? normalized.replace(/^images\//, '') : normalized;
 }
 
 function updateAnglePreview(inputId, previewId, hintId) {
@@ -462,7 +481,18 @@ function updateAnglePreview(inputId, previewId, hintId) {
   const hint = document.getElementById(hintId);
   if (!input || !preview || !hint) return;
 
+  const rawVal = input.value.trim();
+  const normalized = normalizeGithubMediaUrl(rawVal);
+  if (normalized && normalized !== rawVal) {
+    input.value = normalized;
+  }
   const filename = input.value.trim();
+  const prefixEl = input.parentElement?.querySelector('.filename-prefix');
+  if (prefixEl) {
+    prefixEl.textContent = /^https?:\/\//i.test(filename) ? 'URL' : 'images/';
+  }
+  input.title = filename;
+
   const src = resolveAdminImagePath(filename);
   if (src) {
     preview.src = src;
@@ -546,6 +576,7 @@ function setupSareeModal() {
     document.getElementById('sareeModalTitle').textContent    = 'Add New Saree';
     document.getElementById('saree-name').value               = '';
     document.getElementById('saree-desc').value               = '';
+    updateAdminDescPreview();
     document.getElementById('saree-collection').value         = '';
     document.getElementById('saree-tag').value                = '';
     const orderEl = document.getElementById('saree-order');
@@ -557,7 +588,12 @@ function setupSareeModal() {
     // Reset all 3 image inputs
     ['sareeImageFilename', 'sareeImageFilename2', 'sareeImageFilename3'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.value = '';
+      if (el) {
+        el.value = '';
+        el.title = '';
+        const prefixEl = el.parentElement?.querySelector('.filename-prefix');
+        if (prefixEl) prefixEl.textContent = 'images/';
+      }
     });
     ['imgPreview', 'imgPreview2', 'imgPreview3'].forEach(id => {
       const el = document.getElementById(id);
@@ -604,6 +640,8 @@ function setupSareeModal() {
   setupAngleUploader('sareeFileUpload2', 'sareeImageFilename2', 'imgPreview2', 'imgPreviewHint2', 'uploadStatus2', 2);
   setupAngleUploader('sareeFileUpload3', 'sareeImageFilename3', 'imgPreview3', 'imgPreviewHint3', 'uploadStatus3', 3);
 
+  setupDescriptionMarkdownEditor();
+
   // Open images folder button
   const openFolderBtn = document.getElementById('openImagesFolder');
   if (openFolderBtn) {
@@ -616,10 +654,161 @@ function setupSareeModal() {
 }
 
 // ============================================================
-//  DIRECT GITHUB IMAGES/ UPLOADER
+//  SAREE DESCRIPTION MARKDOWN EDITOR & LIVE PREVIEW
 // ============================================================
+function escapeHtmlAdmin(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInlineMarkdownAdmin(escapedText) {
+  return String(escapedText || '')
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<u>$1</u>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/==(.+?)==/g, '<mark class="md-highlight">$1</mark>')
+    .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(>])\*([^\s*\n][^*\n]*?[^\s*\n]|[^\s*\n])\*(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(>])_([^\s_\n][^_\n]*?[^\s_\n]|[^\s_\n])_(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>');
+}
+
+function renderAdminDescriptionMarkdown(raw) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let para = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push(`<p>${para.map(l => formatInlineMarkdownAdmin(escapeHtmlAdmin(l))).join('<br />')}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    const tag = listType || 'ul';
+    out.push(`<${tag}>${listItems.map(item => `<li>${formatInlineMarkdownAdmin(escapeHtmlAdmin(item))}</li>`).join('')}</${tag}>`);
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) { flushPara(); flushList(); return; }
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushPara(); flushList();
+      out.push(`<p><strong>${formatInlineMarkdownAdmin(escapeHtmlAdmin(headingMatch[1]))}</strong></p>`);
+      return;
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType && listType !== 'ul') flushList();
+      listType = 'ul'; listItems.push(ulMatch[1]);
+      return;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType && listType !== 'ol') flushList();
+      listType = 'ol'; listItems.push(olMatch[1]);
+      return;
+    }
+    flushList();
+    para.push(trimmed);
+  });
+
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+function updateAdminDescPreview() {
+  const descEl = document.getElementById('saree-desc');
+  const prevEl = document.getElementById('sareeDescPreview');
+  if (!descEl || !prevEl) return;
+  const val = descEl.value;
+  if (!val.trim()) {
+    prevEl.style.display = 'none';
+    prevEl.innerHTML = '';
+    return;
+  }
+  prevEl.style.display = 'block';
+  prevEl.innerHTML = `<div class="md-live-preview-label">Preview on Website</div>${renderAdminDescriptionMarkdown(val)}`;
+}
+
+function applyMarkdownFormat(type) {
+  const textarea = document.getElementById('saree-desc');
+  if (!textarea) return;
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? textarea.value.length;
+  const selected = textarea.value.slice(start, end);
+
+  const wrappers = {
+    bold:      { pre: '**', post: '**', sample: 'bold text' },
+    italic:    { pre: '*',  post: '*',  sample: 'italic text' },
+    underline: { pre: '__', post: '__', sample: 'underlined text' },
+    strike:    { pre: '~~', post: '~~', sample: 'struck text' },
+    highlight: { pre: '==', post: '==', sample: 'key highlight' }
+  };
+
+  let inserted = '';
+  let selStart = start;
+  let selEnd = end;
+
+  if (wrappers[type]) {
+    const w = wrappers[type];
+    const body = selected || w.sample;
+    inserted = `${w.pre}${body}${w.post}`;
+    selStart = start + w.pre.length;
+    selEnd = selStart + body.length;
+  } else if (type === 'bullet' || type === 'heading') {
+    const prefix = type === 'bullet' ? '- ' : '### ';
+    const needsNewline = start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : '';
+    if (selected) {
+      const lines = selected.split('\n').map(l => (l.trim() ? `${prefix}${l.replace(/^(?:[-*•]|#{1,3})\s+/, '')}` : l)).join('\n');
+      inserted = `${needsNewline}${lines}`;
+      selStart = start + needsNewline.length;
+      selEnd = start + inserted.length;
+    } else {
+      const sample = type === 'bullet' ? 'Pure silk & tested zari' : 'Key Weave Highlights';
+      inserted = `${needsNewline}${prefix}${sample}`;
+      selStart = start + needsNewline.length + prefix.length;
+      selEnd = start + inserted.length;
+    }
+  } else {
+    return;
+  }
+
+  textarea.value = textarea.value.slice(0, start) + inserted + textarea.value.slice(end);
+  textarea.focus();
+  textarea.setSelectionRange(selStart, selEnd);
+  updateAdminDescPreview();
+}
+
+function setupDescriptionMarkdownEditor() {
+  const textarea = document.getElementById('saree-desc');
+  if (textarea) {
+    textarea.addEventListener('input', updateAdminDescPreview);
+  }
+  document.querySelectorAll('.md-tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyMarkdownFormat(btn.dataset.md));
+  });
+}
+
+// ============================================================
+//  DIRECT GITHUB MEDIA REPO UPLOADER (SHARED ACROSS BRANCHES)
+// ============================================================
+const DEFAULT_MEDIA_REPO = 'PrashanthGaligi/gs-sarees-images';
+
 function normalizeRepoSlug(raw) {
-  return (raw || 'PrashanthGaligi/gs-sarees')
+  return (raw || DEFAULT_MEDIA_REPO)
     .trim()
     .replace(/^https?:\/\/github\.com\//i, '')
     .replace(/\.git$/i, '')
@@ -631,11 +820,23 @@ function sanitizeGithubToken(raw) {
 }
 
 function getGithubUploadConfig() {
+  let storedRepo = localStorage.getItem('gs_gh_repo');
+  // Migrate earlier website-repo default to the dedicated shared media repository
+  if (storedRepo === 'PrashanthGaligi/gs-sarees') {
+    storedRepo = DEFAULT_MEDIA_REPO;
+    localStorage.setItem('gs_gh_repo', DEFAULT_MEDIA_REPO);
+  }
   return {
-    repo: normalizeRepoSlug(localStorage.getItem('gs_gh_repo') || 'PrashanthGaligi/gs-sarees'),
+    repo: normalizeRepoSlug(storedRepo || DEFAULT_MEDIA_REPO),
     branch: (localStorage.getItem('gs_gh_branch') || 'main').trim(),
     token: sanitizeGithubToken(localStorage.getItem('gs_gh_token') || '')
   };
+}
+
+function buildGithubMediaCdnUrl(cfg, filename) {
+  const repo = normalizeRepoSlug(cfg?.repo);
+  const branch = (cfg?.branch || 'main').trim() || 'main';
+  return `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/images/${encodeURIComponent(filename)}`;
 }
 
 function updateGithubStatusBadge() {
@@ -684,7 +885,7 @@ function setupGithubUploadConfig() {
   });
 
   saveBtn?.addEventListener('click', async () => {
-    const repo = normalizeRepoSlug(repoEl?.value || 'PrashanthGaligi/gs-sarees');
+    const repo = normalizeRepoSlug(repoEl?.value || DEFAULT_MEDIA_REPO);
     const branch = branchEl?.value.trim() || 'main';
     const token = sanitizeGithubToken(tokenEl?.value || '');
     if (repoEl) repoEl.value = repo;
@@ -708,7 +909,7 @@ function setupGithubUploadConfig() {
       localStorage.setItem('gs_gh_token', token);
       updateGithubStatusBadge();
       if (cfgBox) cfgBox.style.display = 'none';
-      showToast(`Connected to ${repo} (${branch}). Make sure Contents is Read & write!`, 'success');
+      showToast(`Connected to ${repo} (${branch}). Shared CDN uploads ready!`, 'success');
     } catch (err) {
       showToast('GitHub check failed: ' + err.message, 'error');
     } finally {
@@ -747,8 +948,10 @@ async function testGithubUploadConnection(repo, token, branch = 'main') {
 }
 
 function buildCleanImageFilename(originalName, sareeName, angleNum) {
-  const baseSource = (sareeName || originalName || 'saree')
+  const leafName = (originalName || '').split('/').pop().split('?')[0];
+  const baseSource = (sareeName || leafName || 'saree')
     .replace(/\.[^.]+$/, '')
+    .replace(/-a\d+-\d{6}$/i, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -842,7 +1045,11 @@ async function uploadImageToGitHub(filename, base64Content) {
     }
     throw new Error(errBody.message || `GitHub HTTP ${putRes.status}`);
   }
-  return putRes.json();
+  const apiData = await putRes.json();
+  return {
+    apiData,
+    cdnUrl: buildGithubMediaCdnUrl(cfg, filename)
+  };
 }
 
 function getAngleDOMIds(num) {
@@ -886,7 +1093,12 @@ function clearSareeAngle(angleNum) {
   const hint = document.getElementById(d.hintId);
   const status = document.getElementById(d.statusId);
 
-  if (input) input.value = '';
+  if (input) {
+    input.value = '';
+    input.title = '';
+    const prefixEl = input.parentElement?.querySelector('.filename-prefix');
+    if (prefixEl) prefixEl.textContent = 'images/';
+  }
   if (preview) { preview.src = ''; preview.style.display = 'none'; }
   if (hint) hint.style.display = 'none';
   if (status) { status.textContent = ''; status.classList.remove('error'); }
@@ -987,7 +1199,7 @@ function setupImageEditorModal() {
       closeModal('imageEditorModal');
       const cfgBox = document.getElementById('githubUploadConfigBox');
       if (cfgBox) cfgBox.style.display = 'block';
-      showToast('Connect your GitHub token once above to upload directly to images/.', 'info');
+      showToast('Connect your gs-sarees-images GitHub token once above to upload photos.', 'info');
       return;
     }
 
@@ -1008,21 +1220,26 @@ function setupImageEditorModal() {
 
       if (statusEl) {
         statusEl.classList.remove('error');
-        statusEl.textContent = `Uploading (${sizeKB} KB) to GitHub…`;
+        statusEl.textContent = `Uploading (${sizeKB} KB) to ${cfg.repo}…`;
       }
 
-      await uploadImageToGitHub(cleanName, base64);
+      const { cdnUrl } = await uploadImageToGitHub(cleanName, base64);
 
-      if (nameEl) nameEl.value = cleanName;
+      if (nameEl) {
+        nameEl.value = cdnUrl;
+        const prefixEl = nameEl.parentElement?.querySelector('.filename-prefix');
+        if (prefixEl) prefixEl.textContent = 'URL';
+        nameEl.title = cdnUrl;
+      }
       if (prevEl) {
         prevEl.src = dataUrl;
         prevEl.style.display = 'block';
       }
       if (hintEl) hintEl.style.display = 'none';
       if (statusEl) {
-        statusEl.textContent = `✓ Committed: images/${cleanName} (~30s to go live)`;
+        statusEl.textContent = `✓ Uploaded to ${cfg.repo} & live immediately!`;
       }
-      showToast(`Uploaded edited photo to images/${cleanName}!`, 'success');
+      showToast(`Uploaded ${cleanName} to shared media repo!`, 'success');
       closeModal('imageEditorModal');
     } catch (err) {
       console.error('Crop upload error:', err);
