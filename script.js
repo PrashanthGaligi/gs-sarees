@@ -582,12 +582,39 @@ function getSareeImages(saree) {
   }
 }
 
+function resetLightboxZoom() {
+  const imgBox = document.getElementById('lightboxImgContainer');
+  const zoomBtn = document.getElementById('lightboxZoomBtn');
+  if (imgBox) imgBox.classList.remove('is-zoomed');
+  if (zoomBtn) {
+    zoomBtn.classList.remove('active');
+    zoomBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus"></i> <span>Zoom</span>';
+  }
+}
+
+function toggleLightboxZoom(forceState) {
+  const imgBox = document.getElementById('lightboxImgContainer');
+  const zoomBtn = document.getElementById('lightboxZoomBtn');
+  if (!imgBox) return;
+  const next = typeof forceState === 'boolean' ? forceState : !imgBox.classList.contains('is-zoomed');
+  imgBox.classList.toggle('is-zoomed', next);
+  if (zoomBtn) {
+    zoomBtn.classList.toggle('active', next);
+    zoomBtn.innerHTML = next
+      ? '<i class="fa-solid fa-magnifying-glass-minus"></i> <span>1×</span>'
+      : '<i class="fa-solid fa-magnifying-glass-plus"></i> <span>Zoom</span>';
+  }
+}
+
+window.toggleLightboxZoom = toggleLightboxZoom;
+
 function switchLightboxImage(index) {
   const images = window._currentLightboxImages;
   if (!images || !images.length) return;
   if (index < 0) index = images.length - 1;
   if (index >= images.length) index = 0;
 
+  resetLightboxZoom();
   window._currentLightboxIndex = index;
   const current = images[index];
 
@@ -673,6 +700,7 @@ function openSareeModal(data) {
   if (!modal) return;
 
   window._currentModalSaree = data;
+  resetLightboxZoom();
 
   const images = getSareeImages(data);
   window._currentLightboxImages = images;
@@ -820,24 +848,34 @@ function setupLightboxListeners() {
     }
   });
 
-  // Mobile Touch Swipe inside Lightbox photo container
+  // Mobile Touch Swipe & Tap-to-Zoom inside Lightbox photo container
   const imgBox = document.getElementById('lightboxImgContainer') || modal.querySelector('.lightbox-img-container');
+  const mainImg = document.getElementById('lightboxImg');
   if (imgBox) {
     let swipeStartX = 0;
     let swipeStartY = 0;
+    let didSwipe = false;
     imgBox.addEventListener('touchstart', (e) => {
       swipeStartX = e.touches[0].clientX;
       swipeStartY = e.touches[0].clientY;
+      didSwipe = false;
     }, { passive: true });
     imgBox.addEventListener('touchend', (e) => {
       if (!window._currentLightboxImages || window._currentLightboxImages.length <= 1) return;
       const dx = swipeStartX - e.changedTouches[0].clientX;
       const dy = swipeStartY - e.changedTouches[0].clientY;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        didSwipe = true;
         if (dx > 0) lightboxNextImage();
         else lightboxPrevImage();
       }
     }, { passive: true });
+    if (mainImg) {
+      mainImg.addEventListener('click', () => {
+        if (didSwipe) { didSwipe = false; return; }
+        toggleLightboxZoom();
+      });
+    }
   }
 
   // ESC key closes modal or drawers, Left/Right arrow cycles lightbox photos
