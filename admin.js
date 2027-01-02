@@ -407,6 +407,7 @@ async function openEditSaree(id) {
   document.getElementById('sareeModalTitle').textContent  = 'Edit Saree';
   document.getElementById('saree-name').value             = s.name || '';
   document.getElementById('saree-desc').value             = s.description || '';
+  updateAdminDescPreview();
   document.getElementById('saree-collection').value       = s.collection || '';
   document.getElementById('saree-tag').value              = s.tag || '';
   const orderEl = document.getElementById('saree-order');
@@ -575,6 +576,7 @@ function setupSareeModal() {
     document.getElementById('sareeModalTitle').textContent    = 'Add New Saree';
     document.getElementById('saree-name').value               = '';
     document.getElementById('saree-desc').value               = '';
+    updateAdminDescPreview();
     document.getElementById('saree-collection').value         = '';
     document.getElementById('saree-tag').value                = '';
     const orderEl = document.getElementById('saree-order');
@@ -638,6 +640,8 @@ function setupSareeModal() {
   setupAngleUploader('sareeFileUpload2', 'sareeImageFilename2', 'imgPreview2', 'imgPreviewHint2', 'uploadStatus2', 2);
   setupAngleUploader('sareeFileUpload3', 'sareeImageFilename3', 'imgPreview3', 'imgPreviewHint3', 'uploadStatus3', 3);
 
+  setupDescriptionMarkdownEditor();
+
   // Open images folder button
   const openFolderBtn = document.getElementById('openImagesFolder');
   if (openFolderBtn) {
@@ -647,6 +651,155 @@ function setupSareeModal() {
       window.open(path, '_blank');
     });
   }
+}
+
+// ============================================================
+//  SAREE DESCRIPTION MARKDOWN EDITOR & LIVE PREVIEW
+// ============================================================
+function escapeHtmlAdmin(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInlineMarkdownAdmin(escapedText) {
+  return String(escapedText || '')
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<u>$1</u>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/==(.+?)==/g, '<mark class="md-highlight">$1</mark>')
+    .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(>])\*([^\s*\n][^*\n]*?[^\s*\n]|[^\s*\n])\*(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(>])_([^\s_\n][^_\n]*?[^\s_\n]|[^\s_\n])_(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>');
+}
+
+function renderAdminDescriptionMarkdown(raw) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let para = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push(`<p>${para.map(l => formatInlineMarkdownAdmin(escapeHtmlAdmin(l))).join('<br />')}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    const tag = listType || 'ul';
+    out.push(`<${tag}>${listItems.map(item => `<li>${formatInlineMarkdownAdmin(escapeHtmlAdmin(item))}</li>`).join('')}</${tag}>`);
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) { flushPara(); flushList(); return; }
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushPara(); flushList();
+      out.push(`<p><strong>${formatInlineMarkdownAdmin(escapeHtmlAdmin(headingMatch[1]))}</strong></p>`);
+      return;
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType && listType !== 'ul') flushList();
+      listType = 'ul'; listItems.push(ulMatch[1]);
+      return;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType && listType !== 'ol') flushList();
+      listType = 'ol'; listItems.push(olMatch[1]);
+      return;
+    }
+    flushList();
+    para.push(trimmed);
+  });
+
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+function updateAdminDescPreview() {
+  const descEl = document.getElementById('saree-desc');
+  const prevEl = document.getElementById('sareeDescPreview');
+  if (!descEl || !prevEl) return;
+  const val = descEl.value;
+  if (!val.trim()) {
+    prevEl.style.display = 'none';
+    prevEl.innerHTML = '';
+    return;
+  }
+  prevEl.style.display = 'block';
+  prevEl.innerHTML = `<div class="md-live-preview-label">Preview on Website</div>${renderAdminDescriptionMarkdown(val)}`;
+}
+
+function applyMarkdownFormat(type) {
+  const textarea = document.getElementById('saree-desc');
+  if (!textarea) return;
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? textarea.value.length;
+  const selected = textarea.value.slice(start, end);
+
+  const wrappers = {
+    bold:      { pre: '**', post: '**', sample: 'bold text' },
+    italic:    { pre: '*',  post: '*',  sample: 'italic text' },
+    underline: { pre: '__', post: '__', sample: 'underlined text' },
+    strike:    { pre: '~~', post: '~~', sample: 'struck text' },
+    highlight: { pre: '==', post: '==', sample: 'key highlight' }
+  };
+
+  let inserted = '';
+  let selStart = start;
+  let selEnd = end;
+
+  if (wrappers[type]) {
+    const w = wrappers[type];
+    const body = selected || w.sample;
+    inserted = `${w.pre}${body}${w.post}`;
+    selStart = start + w.pre.length;
+    selEnd = selStart + body.length;
+  } else if (type === 'bullet' || type === 'heading') {
+    const prefix = type === 'bullet' ? '- ' : '### ';
+    const needsNewline = start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : '';
+    if (selected) {
+      const lines = selected.split('\n').map(l => (l.trim() ? `${prefix}${l.replace(/^(?:[-*•]|#{1,3})\s+/, '')}` : l)).join('\n');
+      inserted = `${needsNewline}${lines}`;
+      selStart = start + needsNewline.length;
+      selEnd = start + inserted.length;
+    } else {
+      const sample = type === 'bullet' ? 'Pure silk & tested zari' : 'Key Weave Highlights';
+      inserted = `${needsNewline}${prefix}${sample}`;
+      selStart = start + needsNewline.length + prefix.length;
+      selEnd = start + inserted.length;
+    }
+  } else {
+    return;
+  }
+
+  textarea.value = textarea.value.slice(0, start) + inserted + textarea.value.slice(end);
+  textarea.focus();
+  textarea.setSelectionRange(selStart, selEnd);
+  updateAdminDescPreview();
+}
+
+function setupDescriptionMarkdownEditor() {
+  const textarea = document.getElementById('saree-desc');
+  if (textarea) {
+    textarea.addEventListener('input', updateAdminDescPreview);
+  }
+  document.querySelectorAll('.md-tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyMarkdownFormat(btn.dataset.md));
+  });
 }
 
 // ============================================================

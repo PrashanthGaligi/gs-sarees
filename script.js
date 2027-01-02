@@ -366,6 +366,98 @@ function enquireSareeInstagram(title) {
 window._currentLightboxImages = [];
 window._currentLightboxIndex = 0;
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInlineMarkdown(escapedText) {
+  return String(escapedText || '')
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<u>$1</u>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/==(.+?)==/g, '<mark class="md-highlight">$1</mark>')
+    .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(>])\*([^\s*\n][^*\n]*?[^\s*\n]|[^\s*\n])\*(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(>])_([^\s_\n][^_\n]*?[^\s_\n]|[^\s_\n])_(?=$|[\s).,!?:;<])/g, '$1<em>$2</em>');
+}
+
+function renderInlineDescriptionMarkdown(raw) {
+  const flat = String(raw || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map(l => l.trim().replace(/^#{1,3}\s+/, '').replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, ''))
+    .filter(Boolean)
+    .join(' · ');
+  return formatInlineMarkdown(escapeHtml(flat));
+}
+
+function renderDescriptionMarkdown(raw) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let para = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push(`<p>${para.map(l => formatInlineMarkdown(escapeHtml(l))).join('<br />')}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    const tag = listType || 'ul';
+    out.push(`<${tag}>${listItems.map(item => `<li>${formatInlineMarkdown(escapeHtml(item))}</li>`).join('')}</${tag}>`);
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushPara();
+      flushList();
+      return;
+    }
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushPara();
+      flushList();
+      out.push(`<p class="md-heading"><strong>${formatInlineMarkdown(escapeHtml(headingMatch[1]))}</strong></p>`);
+      return;
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType && listType !== 'ul') flushList();
+      listType = 'ul';
+      listItems.push(ulMatch[1]);
+      return;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType && listType !== 'ol') flushList();
+      listType = 'ol';
+      listItems.push(olMatch[1]);
+      return;
+    }
+    flushList();
+    para.push(trimmed);
+  });
+
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+window.renderDescriptionMarkdown = renderDescriptionMarkdown;
+
 function normalizeStorefrontImageUrl(val) {
   const trimmed = (val || '').trim();
   if (!trimmed) return '';
@@ -661,7 +753,9 @@ function openSareeModal(data) {
   }
 
   if (descEl) {
-    descEl.textContent = data.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms by our Padmashalli master weavers with certified silk threads and tested zari.';
+    descEl.innerHTML = renderDescriptionMarkdown(
+      data.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms by our Padmashalli master weavers with certified silk threads and tested zari.'
+    );
   }
 
   if (checkoutBtn) {
@@ -1255,7 +1349,7 @@ function loadFeaturedSarees(db) {
             <div class="featured-info">
               <span class="saree-craft-type">${s.collection ? s.collection.toUpperCase() + ' HANDLOOM' : 'PURE HANDLOOM'}</span>
               <h3>${s.name}</h3>
-              <p>${s.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms.'}</p>
+              <p>${renderInlineDescriptionMarkdown(s.description || 'Authentic pure handloom silk saree handcrafted on traditional pit looms.')}</p>
               <div class="price-row">
                 ${priceHtml}
               </div>
@@ -1352,7 +1446,7 @@ function loadCollectionSarees(db) {
             </div>
             <div class="col-info">
               <h4>${s.name}</h4>
-              <span class="col-tag">${s.description || s.tag || 'Pure Handloom Silk'}</span>
+              <span class="col-tag">${renderInlineDescriptionMarkdown(s.description || s.tag || 'Pure Handloom Silk')}</span>
               ${colPriceHtml}
               <div class="col-actions-row">
                 <button onclick="checkoutSareeWhatsApp(window._sareeCatalogMap['${sareeId}'].name, ${priceArg}, ${origPriceArg})" class="btn-col-buy">
